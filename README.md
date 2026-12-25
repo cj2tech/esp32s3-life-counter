@@ -1,3 +1,14 @@
+<p align="center">
+  <a href="#features">Features</a> •
+  <a href="#hardware">Hardware</a> •
+  <a href="#set-up">Set up</a> •
+  <a href="#build">Build</a> •
+  <a href="#upload">Upload</a> •
+  <a href="#running-the-simulator">Simulator</a> •
+  <a href="#license-and-credit">License</a> •
+  <a href="https://github.com/cj2tech/esp32s3-life-counter/wiki"><b>Wiki</b></a>
+</p>
+
 # ESP32-S3 Life Counter
 
 A tabletop life counter for Magic: The Gathering that runs on a 3.5" ESP32-S3
