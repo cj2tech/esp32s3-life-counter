@@ -1,11 +1,12 @@
 # Builds the version in src/version.h and publishes it as a release. Boards
-# then find it under Settings > Update. To start it: Actions > Release > Run
-# workflow, or push a tag like v01.28.00.
+# then find it under Settings > Update. It starts by itself when a new version
+# number reaches main, or by hand: Actions > Release > Run workflow.
 name: Release
 on:
   workflow_dispatch:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [src/version.h]
 permissions:
   contents: write
 jobs:
@@ -19,14 +20,17 @@ jobs:
       - name: Read the version
         run: |
           tag="v$(sed -n 's/.*APP_VERSION *"\([0-9.]*\)".*/\1/p' src/version.h)"
-          if [ "$GITHUB_REF_TYPE" = tag ]; then tag="$GITHUB_REF_NAME"; fi
-          if gh release view "$tag" >/dev/null 2>&1; then echo "$tag is already published. Raise APP_VERSION in src/version.h first."; exit 1; fi
+          if gh release view "$tag" >/dev/null 2>&1; then echo "::notice::$tag is already published. Raise APP_VERSION in src/version.h first."; exit; fi
           echo "TAG=$tag" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: pip install platformio
-      - run: pio run -e esp32s3
-      - run: python tools/make_update.py .pio/build/esp32s3/firmware.bin update.txt "$TAG"
-      - run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file whats-new.txt .pio/build/esp32s3/firmware.bin update.txt
+      - if: env.TAG
+        run: pip install platformio
+      - if: env.TAG
+        run: pio run -e esp32s3
+      - if: env.TAG
+        run: python tools/make_update.py .pio/build/esp32s3/firmware.bin update.txt "$TAG"
+      - if: env.TAG
+        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file whats-new.txt .pio/build/esp32s3/firmware.bin update.txt
         env:
           GH_TOKEN: ${{ github.token }}
