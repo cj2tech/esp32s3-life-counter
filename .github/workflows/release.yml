@@ -31,6 +31,9 @@ jobs:
       - if: env.TAG
         run: python tools/make_update.py .pio/build/esp32s3/firmware.bin update.txt "$TAG"
       - if: env.TAG
-        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file whats-new.txt .pio/build/esp32s3/firmware.bin update.txt
+        run: |
+          awk -v v="${TAG#v}" '/^## /{on=($2==v);next} on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || cp whats-new.txt notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md .pio/build/esp32s3/firmware.bin update.txt
         env:
           GH_TOKEN: ${{ github.token }}
