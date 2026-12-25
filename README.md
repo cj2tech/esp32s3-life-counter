@@ -52,6 +52,18 @@ Other boards need changes to `lib/board_bsp/` and `src/hal/`.
    [PlatformIO extension](https://platformio.org/install/ide?install=vscode).
 2. Download or clone this repository and open its folder in VS Code.
 
+## Try it on your PC
+
+No board yet? The simulator runs the same code in a window on Windows or Linux,
+with the mouse as touch. It needs neither a board nor a PlatformIO build:
+
+- **Windows:** double-click `start-simulator.bat` in `tools/simulator`. It needs
+  Python, which PlatformIO already includes.
+- **Linux:** run `sh tools/simulator/start-simulator.sh`.
+
+The first start downloads about 110 MB and takes a few minutes. See the
+[simulator's own page](tools/simulator/README.md) for keys and options.
+
 ## Build
 
 This only compiles the firmware, so no board is needed. The first build downloads
