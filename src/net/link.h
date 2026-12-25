@@ -114,8 +114,24 @@ const LinkGame *link_found(int i);
 uint8_t link_origin();        // this board's mark in the history (game::Game::set_origin)
 
 // UI events since the last call: bits below.
-enum : uint8_t { LINK_EV_STATE = 1, LINK_EV_REBUILD = 2, LINK_EV_STATUS = 4, LINK_EV_FOUND = 8, LINK_EV_SEAT_LOST = 16 /* picked players went to another board */, LINK_EV_WAITING = 32 /* host: a board waits to be seated */ };
+enum : uint8_t { LINK_EV_STATE = 1, LINK_EV_REBUILD = 2, LINK_EV_STATUS = 4, LINK_EV_FOUND = 8, LINK_EV_SEAT_LOST = 16 /* picked players went to another board */, LINK_EV_WAITING = 32 /* host: a board waits to be seated */,
+                LINK_EV_PICK = 64 /* who goes first: host: a board asks for it; joined: link_pick() is on */ };
 uint8_t link_take_events();
+
+// Who goes first, on every board at once: the host picks and tells the table
+// what to show and how far along it is, so all boards stop together on the
+// same player. A joined board asks the host for it.
+struct LinkPick {
+    uint32_t id;              // a new one for each pick
+    uint32_t start_ms;        // when it began (storage_millis())
+    uint8_t  players, target; // the pick ends on player `target`
+    uint8_t  steps;           // players lit up before that
+    uint8_t  by;              // who asked for it (history mark, 0 = the host)
+};
+bool    link_ask_pick();                      // joined board: false if the host can't be reached now
+void    link_share_pick(const LinkPick &p, uint32_t length_ms);   // host: tell the table until it is over
+const LinkPick &link_pick();                  // joined board, at LINK_EV_PICK: show this one
+uint8_t link_pick_asker();                    // host, at LINK_EV_PICK: the board that asks (its history mark)
 
 // Called by session.cpp only.
 void link_on_change(const game::Change &c);

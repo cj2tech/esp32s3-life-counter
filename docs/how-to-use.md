@@ -67,6 +67,8 @@ Boards talk to each other directly, so no Wi-Fi network is needed.
 2. On the others, choose **Join a game**, tap that code and pick their players.
 3. Press **Start game** on the host.
 
+**Who goes first?** plays on every linked board at once, whichever board starts it.
+
 If the host is lost, choose **Host it here** on another board to keep playing.
 
 ## Updating

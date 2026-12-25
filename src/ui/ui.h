@@ -37,8 +37,11 @@ void ui_mana_close();
 lv_obj_t *ui_rotated_box(lv_obj_t *parent, int x, int y, int w, int h, int rot_deg);
 void ui_rot_dirty(lv_obj_t *obj_inside);   // re-draws just that object's area
 void ui_rot_only(lv_obj_t *obj_inside);    // only re-draw this view (others are covered); nullptr = all
-void ui_rebuild_async();
-void ui_pick_first_player();           // "who goes first" animation on the game screen               // ui_rebuild() after the current event finishes
+void ui_rebuild_async();               // ui_rebuild() after the current event finishes
+// "Who goes first" on the game screen, and on every linked board
+void ui_pick_first_player();
+void ui_pick_from_link();              // LINK_EV_PICK: the table picks
+bool ui_pick_is_open();
 
 // Link boards (link_screen.cpp)
 void ui_link_init();                   // resumes a saved link; runs the link every 20 ms

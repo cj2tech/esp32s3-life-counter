@@ -1572,12 +1572,13 @@ static void tick_cb(lv_timer_t *)
     }
 }
 
-static void pick_end();
+static void pick_hide();
+static void pick_tick();
 
 void ui_rebuild()
 {
     lv_obj_t *scr = lv_scr_act();
-    pick_end();
+    pick_hide();
     steal_end();     // players may have changed
     lv_obj_clean(scr);
     s_undo_btn = nullptr;
@@ -1595,29 +1596,58 @@ void ui_rebuild()
     s_undo_until = 0;
     ui_refresh_all();
     ui_battery_badge();
+    pick_tick();     // "who goes first" goes on where it was
 }
 
 // ---------------------------------------------------------------- who goes first
 
 // Dims every tile but one; the lit tile goes around the table, slowing down,
 // and stops on a random player. The menu and undo buttons stay clear. Views that
-// don't show everyone spin names in a banner instead. Tap anywhere to dismiss once it has stopped.
+// don't show everyone spin names in a banner instead. Tap anywhere to dismiss
+// once it has stopped.
+// Linked boards all show it: the host picks (net/link.h, LinkPick) and what is
+// lit depends only on the time since it began, so they stay together.
+static constexpr uint32_t PICK_RESULT_MS = 4000;   // the result stays up this long
+static constexpr uint32_t PICK_ASK_MS = 1500;      // no answer from the host: pick on this board alone
 static lv_obj_t   *s_pick_layer, *s_pick_dim[MAX_PLAYERS], *s_pick_banner, *s_pick_lbl;
 static lv_timer_t *s_pick_timer;
-static int         s_pick_step, s_pick_steps, s_pick_target;
-static bool        s_pick_tiles, s_pick_done;
+static LinkPick    s_pick;
+static int         s_pick_step;              // step on screen, -1 = none yet
+static bool        s_pick_on, s_pick_tiles, s_pick_done;
+static bool        s_pick_ours;              // this board starts the turn tracker with the result
+static bool        s_pick_asked;             // waiting for the host
+static uint32_t    s_pick_ask_at;
+
+// When a step comes up, ms after the start: 80 ms each, the last ones slower.
+static uint32_t pick_step_at(int step)
+{
+    uint32_t ms = 0;
+    for (int i = 0; i < step; i++) {
+        int left = s_pick.steps - i;
+        ms += i == 0 || left > 8 ? 80 : 80 + (8 - left) * 45;
+    }
+    return ms;
+}
+
+static void pick_hide()
+{
+    if (s_pick_layer) { lv_obj_del_async(s_pick_layer); s_pick_layer = nullptr; }
+    for (lv_obj_t *&d : s_pick_dim) if (d) { lv_obj_del(d); d = nullptr; }
+    s_pick_step = -1;
+}
 
 static void pick_end()
 {
     if (s_pick_timer) { lv_timer_del(s_pick_timer); s_pick_timer = nullptr; }
-    if (s_pick_layer) { lv_obj_del_async(s_pick_layer); s_pick_layer = nullptr; }
-    for (lv_obj_t *&d : s_pick_dim) if (d) { lv_obj_del(d); d = nullptr; }
+    pick_hide();
+    s_pick_on = s_pick_asked = false;
 }
 
-static void pick_show(int k, bool final)
+static void pick_show(int step)
 {
-    int n = session_game().num_players();
-    int player = k % n;
+    int n = s_pick.players;
+    bool final = step >= s_pick.steps;
+    int player = (s_pick.target - (s_pick.steps - step) + 1000 * n) % n;
     if (s_pick_tiles) {
         for (int i = 0; i < s_tile_count; i++) {
             bool lit = s_tiles[i].player == player;
@@ -1636,37 +1666,17 @@ static void pick_show(int k, bool final)
     }
 }
 
-static void pick_timer_cb(lv_timer_t *tm)
-{
-    if (s_pick_done) { pick_end(); return; }     // result has been up long enough
-    s_pick_step++;
-    bool final = s_pick_step >= s_pick_steps;
-    pick_show(s_pick_target - (s_pick_steps - s_pick_step) + 1000 * session_game().num_players(), final);
-    if (final) {
-        ui_sound_up();
-        s_pick_done = true;
-        if (turns_on()) {   // the turn tracker starts with them
-            Change c{(uint8_t)s_pick_target, (uint8_t)Stat::Turn, 1, 1};
-            if (session_apply(c)) { ui_refresh_all(); start_undo_timer(); }
-        }
-        lv_timer_set_period(tm, 4000);           // keep the result up, then clear it
-        return;
-    }
-    if (session_settings().sound) audio_tone(1500, 10);
-    // ease out: the last few steps get slower
-    int left = s_pick_steps - s_pick_step;
-    lv_timer_set_period(tm, left > 8 ? 80 : 80 + (8 - left) * 45);
-}
-
 static void pick_tap_cb(lv_event_t *)
 {
     if (s_pick_done) pick_end();     // only once it has stopped
 }
 
-void ui_pick_first_player()
+static void pick_build()
 {
-    pick_end();
-    int n = session_game().num_players();
+    ui_link_close();                 // another board may have started it
+    ui_menu_close();
+    ui_player_panel_close();
+    int n = s_pick.players;
     s_pick_tiles = s_tile_count == n && n > 1;
     s_pick_layer = lv_obj_create(lv_layer_top());
     theme::plain(s_pick_layer);
@@ -1702,14 +1712,99 @@ void ui_pick_first_player()
     s_pick_lbl = theme::label(s_pick_banner, "", &lv_font_montserrat_24, theme::text());
     lv_obj_center(s_pick_lbl);
     lv_obj_add_flag(s_pick_banner, LV_OBJ_FLAG_HIDDEN);
-
-    s_pick_target = (int)(storage_random() % (uint32_t)n);
-    s_pick_steps = 2 * n + 8 + (int)(storage_random() % (uint32_t)n);   // a couple of laps, then slow down
-    s_pick_step = 0;
-    s_pick_done = false;
-    pick_show(s_pick_target - s_pick_steps + 1000 * n, false);
-    s_pick_timer = lv_timer_create(pick_timer_cb, 80, nullptr);
 }
+
+// The result: the turn tracker starts with them, once for the whole table.
+static void pick_result()
+{
+    s_pick_done = true;
+    ui_sound_up();
+    if (!turns_on()) return;
+    if (s_pick_ours) {
+        Change c{s_pick.target, (uint8_t)Stat::Turn, 1, 1};
+        // For a joined board that asked: in its name, so it can undo it.
+        bool other = link_status() == LinkStatus::Hosting && s_pick.by;
+        if (!(other ? session_apply_from(c, s_pick.by) : session_apply(c))) return;
+        if (other) link_on_host_change();
+        ui_refresh_all();
+        if (other) return;
+    } else if (link_origin() != s_pick.by) return;
+    start_undo_timer();
+}
+
+static void pick_start_here(uint8_t by);
+
+static void pick_tick()
+{
+    if (s_pick_asked && lv_tick_elaps(s_pick_ask_at) >= PICK_ASK_MS) {   // host gone, or older firmware
+        s_pick_asked = false;
+        pick_start_here(link_origin());
+    }
+    if (!s_pick_on) return;
+    uint32_t at = storage_millis() - s_pick.start_ms, total = pick_step_at(s_pick.steps);
+    bool fits = session_game().num_players() == s_pick.players;
+    if (at >= total + PICK_RESULT_MS || (!fits && s_pick_ours)) { pick_end(); return; }
+    // Another board's new game may still be on its way here, or the host hasn't started the game yet.
+    if (!fits || link_waiting()) return;
+    if (!s_pick_layer) pick_build();
+    int step = s_pick_step < 0 ? 0 : s_pick_step;
+    while (step < s_pick.steps && at >= pick_step_at(step + 1)) step++;
+    if (step == s_pick_step) return;
+    bool first = s_pick_step < 0;
+    s_pick_step = step;
+    pick_show(step);
+    if (step >= s_pick.steps) { if (!s_pick_done) pick_result(); }
+    else if (!first && session_settings().sound) audio_tone(1500, 10);
+}
+
+static void pick_timer_cb(lv_timer_t *) { pick_tick(); }
+
+static void pick_run(bool ours)
+{
+    s_pick_on = true;
+    s_pick_done = false;
+    s_pick_ours = ours;
+    if (!s_pick_timer) s_pick_timer = lv_timer_create(pick_timer_cb, 20, nullptr);
+    pick_tick();
+}
+
+// Picks on this board, and shows it on the boards linked to it.
+static void pick_start_here(uint8_t by)
+{
+    pick_end();
+    int n = session_game().num_players();
+    if (n < 2) return;
+    s_pick.id = storage_random() | 1;
+    s_pick.start_ms = storage_millis();
+    s_pick.players = (uint8_t)n;
+    s_pick.target = (uint8_t)(storage_random() % (uint32_t)n);
+    s_pick.steps = (uint8_t)(2 * n + 8 + storage_random() % (uint32_t)n);   // a couple of laps, then slow down
+    s_pick.by = by;
+    if (link_status() == LinkStatus::Hosting) link_share_pick(s_pick, pick_step_at(s_pick.steps) + PICK_RESULT_MS / 2);
+    pick_run(true);
+}
+
+void ui_pick_first_player()
+{
+    pick_end();
+    if (!link_ask_pick()) { pick_start_here(link_origin()); return; }
+    s_pick_asked = true;             // the host answers with ui_pick_from_link()
+    s_pick_ask_at = lv_tick_get();
+    s_pick_timer = lv_timer_create(pick_timer_cb, 20, nullptr);
+}
+
+void ui_pick_from_link()
+{
+    bool host = link_status() == LinkStatus::Hosting;
+    // Already picking: the board that asked gets to see that one.
+    if (host && s_pick_on && !s_pick_done && s_pick.players == session_game().num_players()) return;
+    if (host) { pick_start_here(link_pick_asker()); return; }
+    pick_end();
+    s_pick = link_pick();
+    pick_run(false);
+}
+
+bool ui_pick_is_open() { return s_pick_layer; }
 
 static void rebuild_cb(void *) { ui_rebuild(); }
 void ui_rebuild_async() { lv_async_call(rebuild_cb, nullptr); }

@@ -14,7 +14,7 @@ using namespace game;
 
 static constexpr uint16_t MAGIC   = 0x4B4C;   // "LK"
 static constexpr uint8_t  VERSION = 2;   // 2: channel in every packet
-enum : uint8_t { P_BEACON = 1, P_HELLO = 2, P_CMD = 3, P_COPY = 4, P_BYE = 5, P_PROBE = 6, P_MOVE = 7 };
+enum : uint8_t { P_BEACON = 1, P_HELLO = 2, P_CMD = 3, P_COPY = 4, P_BYE = 5, P_PROBE = 6, P_MOVE = 7, P_PICK = 8 };
 
 #pragma pack(push, 1)
 struct Hdr {
@@ -26,6 +26,12 @@ struct Hdr {
     uint32_t from;      // sender's board id
 };
 struct Move { Hdr h; uint8_t to; };   // host: the table goes to this channel now
+struct Pick {           // host, while "who goes first" runs (older firmware ignores it)
+    Hdr      h;
+    uint32_t id;
+    uint16_t at;        // ms since it began
+    uint8_t  players, target, steps, by;
+};
 struct Beacon {         // host, once a second
     Hdr      h;
     uint32_t game_id;
@@ -46,7 +52,7 @@ struct Hello {          // joined board, a few times a second until seated, then
     uint8_t wifi_on;    // connected to Wi-Fi
     uint8_t wifi_want;  // channel its Wi-Fi network needs (0 = none, or it has it)
 };
-enum : uint8_t { C_CHANGE = 0, C_UNDO, C_NEW_GAME, C_RESTART, C_RULE, C_TURNS };
+enum : uint8_t { C_CHANGE = 0, C_UNDO, C_NEW_GAME, C_RESTART, C_RULE, C_TURNS, C_PICK };
 struct Cmd {            // joined board -> host
     Hdr      h;
     uint16_t seq;       // per board, from 1
@@ -86,6 +92,7 @@ static_assert(COPY_PARTS <= 16, "copy too big");
 static constexpr uint32_t BEACON_MS = 1000, IDLE_COPY_MS = 1000, MIN_COPY_MS = 60;
 static constexpr uint32_t HELLO_MS = 1000, JOIN_HELLO_MS = 250, RESEND_MS = 150;
 static constexpr uint32_t HOST_LOST_MS = 3500, BOARD_GONE_MS = 10000, FOUND_GONE_MS = 6000;
+static constexpr uint32_t PICK_MS = 100;    // host: repeats, for boards that missed one
 static constexpr int      PENDING_MAX = 48;
 
 // ---------------------------------------------------------------- state
@@ -102,6 +109,11 @@ static uint32_t s_seen[LINK_MAX_BOARDS];  // last packet from each slot
 static bool     s_dirty = false;
 static uint32_t s_last_copy = 0, s_last_beacon = 0;
 static uint16_t s_copy_id = 0;
+
+// who goes first
+static LinkPick s_pick;
+static uint8_t  s_pick_asker = 0;
+static uint32_t s_pick_len = 0, s_last_pick = 0;   // host: how long to repeat it (0 = not running)
 
 // joined board
 static uint32_t s_host_id = 0, s_host_seen = 0, s_last_hello = 0, s_last_resend = 0;
@@ -554,15 +566,31 @@ static void host_cmd(const Cmd &p)
     case C_RESTART:  session_restart(); break;
     case C_RULE:     session_set_cmd_dmg_hits_life(p.a); break;
     case C_TURNS:    session_settings().turns = p.a; session_settings_changed(); break;
+    case C_PICK:     s_pick_asker = (uint8_t)sl; s_events |= LINK_EV_PICK; break;
     }
     bool rebuild = g.num_players() != before_players || g.state().format != before_fmt || g.state().game_id != before_id;
     s_events |= rebuild ? (LINK_EV_REBUILD | LINK_EV_STATE) : LINK_EV_STATE;
     if (p.kind == C_TURNS) s_events |= LINK_EV_REBUILD;
 }
 
+static void send_pick()
+{
+    Pick p{};
+    hdr(p.h, P_PICK);
+    p.id = s_pick.id;
+    p.at = (uint16_t)(now() - s_pick.start_ms);
+    p.players = s_pick.players;
+    p.target = s_pick.target;
+    p.steps = s_pick.steps;
+    p.by = s_pick.by;
+    link_hw_send(&p, sizeof p);
+    s_last_pick = now();
+}
+
 static void host_tick()
 {
     uint32_t t = now();
+    if (s_pick_len && t - s_pick.start_ms >= s_pick_len) s_pick_len = 0;
     for (int i = 1; i < LINK_MAX_BOARDS; i++)
         if (s_roster.slot[i].id && t - s_seen[i] > BOARD_GONE_MS) {   // switched off or walked away
             s_roster.slot[i].id = 0;
@@ -580,6 +608,7 @@ static void host_tick()
     apply_names();
     show_share(s_roster.slot[0].mask);
     if (t - s_last_beacon >= BEACON_MS) send_beacon();
+    if (s_pick_len && t - s_last_pick >= PICK_MS) send_pick();
     if ((s_dirty && t - s_last_copy >= MIN_COPY_MS) || t - s_last_copy >= IDLE_COPY_MS) send_copy();
 }
 
@@ -710,6 +739,18 @@ static void client_copy_part(const uint8_t *pkt, int len)
     }
 }
 
+static void client_pick(const Pick &p)
+{
+    if (p.id == s_pick.id || p.players < 2 || p.players > MAX_PLAYERS || p.target >= p.players || !p.steps) return;
+    s_pick.id = p.id;
+    s_pick.start_ms = now() - p.at;
+    s_pick.players = p.players;
+    s_pick.target = p.target;
+    s_pick.steps = p.steps;
+    s_pick.by = p.by;
+    s_events |= LINK_EV_PICK;
+}
+
 static void client_tick()
 {
     uint32_t t = now();
@@ -787,6 +828,8 @@ static void reset_all()
     s_slot = 0;
     s_host_id = 0;
     s_found_n = 0;
+    memset(&s_pick, 0, sizeof s_pick);
+    s_pick_len = 0;
     memset(s_wifi_on, 0, sizeof s_wifi_on);
     memset(s_wifi_want, 0, sizeof s_wifi_want);
 }
@@ -924,7 +967,9 @@ void link_tick()
                 if (sl > 0) { s_roster.slot[sl].id = 0; s_dirty = true; s_events |= LINK_EV_STATUS; }
             }
         } else if (link_is_client()) {
-            if (h->type == P_MOVE && len >= (int)sizeof(Move)) {
+            if (h->type == P_PICK && len >= (int)sizeof(Pick)) {
+                if (h->from == s_host_id) client_pick(*(const Pick *)pkt);
+            } else if (h->type == P_MOVE && len >= (int)sizeof(Move)) {
                 s_ch = ((const Move *)pkt)->to;
                 s_host_seen = now();
             } else if (h->type == P_BEACON || h->type == P_COPY) {
@@ -1054,6 +1099,29 @@ void link_name_changed()
 {
     if (s_status == LinkStatus::Hosting) s_dirty = true;   // names are worked out on the next tick
     else if (link_is_client()) send_hello();
+}
+
+// ---------------------------------------------------------------- who goes first
+
+const LinkPick &link_pick() { return s_pick; }
+uint8_t link_pick_asker() { return s_pick_asker; }
+
+bool link_ask_pick()
+{
+    if (s_status != LinkStatus::Linked) return false;
+    Cmd p{};
+    p.kind = C_PICK;
+    queue(p);
+    return true;
+}
+
+void link_share_pick(const LinkPick &p, uint32_t length_ms)
+{
+    s_pick = p;
+    s_pick_len = 0;
+    if (s_status != LinkStatus::Hosting) return;
+    s_pick_len = length_ms;
+    if (s_radio) send_pick();
 }
 
 int link_found_count() { return s_found_n; }

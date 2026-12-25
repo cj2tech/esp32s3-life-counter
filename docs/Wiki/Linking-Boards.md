@@ -30,6 +30,7 @@ on yours.
 
 ## During the game
 
+- **Who goes first?** plays on every board at once, whichever board starts it.
 - Undo takes back a change made on **your** board, not someone else's.
 - A board that restarts goes back to its table by itself.
 - To stop, open **Settings > Sync** and choose **Leave table** or **Stop hosting**.

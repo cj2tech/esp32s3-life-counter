@@ -1,2 +1,1 @@
-Fixed: "Who goes first?" dimmed parts of the menu and undo buttons
-Fixed: With 3, 6 or 7 players the turn tracker could start on the wrong player
+Added: "Who goes first?" plays on every linked board at once

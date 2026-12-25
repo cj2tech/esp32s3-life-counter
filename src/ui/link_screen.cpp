@@ -894,7 +894,7 @@ static void chip_update()
 {
     LinkStatus ls = link_status();
     bool on = ls == LinkStatus::Hosting || ls == LinkStatus::Linked || ls == LinkStatus::Lost || ls == LinkStatus::Joining;
-    if (!on || s_root || ui_menu_is_open()) {
+    if (!on || s_root || ui_menu_is_open() || ui_pick_is_open()) {   // would cover the pick's banner
         if (s_chip) lv_obj_add_flag(s_chip, LV_OBJ_FLAG_HIDDEN);
         if (s_chip2) lv_obj_add_flag(s_chip2, LV_OBJ_FLAG_HIDDEN);
         return;
@@ -1004,6 +1004,7 @@ static void link_timer_cb(lv_timer_t *)
 {
     link_tick();
     uint8_t ev = link_take_events();
+    bool pick = ev & LINK_EV_PICK;   // last, on top of what the rest changes
     if (ev & LINK_EV_REBUILD) {
         ui_player_panel_close();
         ui_rebuild();
@@ -1030,6 +1031,7 @@ static void link_timer_cb(lv_timer_t *)
             if (s_body) lv_obj_scroll_to_y(s_body, y, LV_ANIM_OFF);
         }
     }
+    if (pick) ui_pick_from_link();
     chip_update();
 }
 
