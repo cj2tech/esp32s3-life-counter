@@ -52,6 +52,13 @@ void ui_wifi_build_tab(lv_obj_t *tab); // Menu > Settings > Wi-Fi
 void ui_wifi_tab_gone();               // the menu closed
 void ui_wifi_close();
 
+// Version, credits and updates from GitHub (update_screen.cpp)
+void ui_update_build_tab(lv_obj_t *tab);   // Menu > Settings > Update
+void ui_about_open();                  // Settings > Device > About
+void ui_update_tab_gone();             // the menu closed
+void ui_update_close();                // its pages over the menu
+void ui_menu_open_wifi();              // the Wi-Fi tab
+
 // Low battery warning (battery_warn.cpp)
 void ui_battery_init();                // checks once a second
 void ui_battery_badge();               // puts the badge back after a rebuild

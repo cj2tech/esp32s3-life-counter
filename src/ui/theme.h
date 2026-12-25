@@ -48,6 +48,7 @@ LV_FONT_DECLARE(font_bold_19);   // Montserrat Bold, ASCII: warnings
 #define ICON_COG      "\xEF\x80\x93"   // settings (menu tab)
 #define ICON_SYNC     "\xEF\x80\xA1"   // two round arrows: Settings > Sync (link boards)
 #define ICON_WIFI     "\xEF\x87\xAB"   // Settings > Wi-Fi
+#define ICON_DOWNLOAD "\xEF\x80\x99"  // Settings > Update (24 px only)
 #define ICON_LOCK     "\xEF\x80\xA3"   // network with a password
 #define ICON_TOOLS    "\xEF\x9F\x99"   // wrench + screwdriver (menu Tools group)
 #define ICON_USERS    "\xEF\x83\x80"   // game: players, format (menu tab)

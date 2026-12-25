@@ -58,6 +58,7 @@ bool       wlan_is_saved(const char *ssid);
 void       wlan_forget(const char *ssid);
 
 // For net/link.cpp:
+void       wlan_pause(bool on);      // net/update.cpp needs the radio for itself
 bool       wlan_radio_busy();        // connected, connecting or scanning: the channel can't be set
 int        wlan_want_channel();      // channel a wanted network is on that the table is not on (0 = none)
 
@@ -68,7 +69,7 @@ uint8_t    wlan_take_events();
 enum class WlanHw : uint8_t { Working, Connected, WrongPassword, NotFound, Lost };
 bool   wlan_hw_begin();
 void   wlan_hw_end();
-enum : uint8_t { WLAN_R_WIFI = 1, WLAN_R_LINK = 2 };
+enum : uint8_t { WLAN_R_WIFI = 1, WLAN_R_LINK = 2, WLAN_R_UPDATE = 4 };
 bool   wlan_hw_radio(uint8_t who, bool on);  // the radio runs while Wi-Fi or the link needs it
 int    wlan_hw_channel();
 bool   wlan_hw_scan_start(int channel);      // 0 = all

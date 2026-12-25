@@ -98,6 +98,7 @@ void    link_lobby_start();   // host: start the game on every board
 
 // Sync switch (Settings > Sync): off stops the link and keeps the radio off.
 bool    link_enabled();
+void    link_pause(bool on);  // radio off for a while (net/update.cpp needs it); the table is kept
 
 // For net/wlan.cpp: which channel Wi-Fi may use now. 0 = any, 1..13 = only
 // that one (joined to a table), LINK_CH_NONE = none (trying every channel).

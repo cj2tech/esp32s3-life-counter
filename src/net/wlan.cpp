@@ -22,6 +22,7 @@ static Store      s_st;
 static WlanStatus s_status = WlanStatus::Off;
 static WlanError  s_error = WlanError::None;
 static uint8_t    s_events = 0;
+static bool       s_paused = false;     // wlan_pause()
 static bool       s_hw = false;          // our radio is running
 static char       s_ssid[WLAN_SSID_LEN], s_pass[WLAN_PASS_LEN];
 static bool       s_hidden, s_user;      // s_user: asked for on screen (errors are shown)
@@ -281,7 +282,7 @@ void wlan_init()
 
 void wlan_tick()
 {
-    if (!s_st.on) return;
+    if (!s_st.on || s_paused) return;
     int rule = link_wifi_rule();
     if (rule != s_rule) {            // joined, left, or the table moved: see what is possible now
         s_rule = rule;
@@ -366,6 +367,23 @@ void wlan_enable(bool on)
     }
 }
 
+void wlan_pause(bool on)
+{
+    if (on == s_paused) return;
+    s_paused = on;
+    if (!s_st.on) return;
+    if (on) {
+        stop_hw();
+        s_ssid[0] = 0;
+        s_error = WlanError::None;
+        s_want_ch = 0;
+    } else {
+        s_auto_wait = RECONNECT_MIN_MS;
+        look_soon(0);
+    }
+    set_status(on ? WlanStatus::Paused : WlanStatus::Idle);
+}
+
 bool wlan_radio_busy()
 {
     return s_scanning || s_status == WlanStatus::Connected || (s_status == WlanStatus::Connecting && !s_next_try);
@@ -394,7 +412,7 @@ bool wlan_is_saved(const char *ssid) { return saved_index(ssid) >= 0; }
 
 void wlan_connect(const char *ssid, const char *pass, bool hidden)
 {
-    if (!s_st.on || !s_hw || s_rule == LINK_CH_NONE) return;
+    if (!s_st.on || !s_hw || s_paused || s_rule == LINK_CH_NONE) return;
     int i = saved_index(ssid);
     if (!pass) {
         if (i >= 0) { pass = s_st.net[i].pass; hidden = s_st.net[i].hidden; }

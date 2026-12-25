@@ -28,20 +28,20 @@ bool wlan_hw_radio(uint8_t who, bool on)
     uint8_t before = users;
     users = on ? (users | who) : (users & (uint8_t)~who);
     if (users && !before) {
+        static bool hooked = false;
+        if (!hooked) { WiFi.onEvent(on_event); hooked = true; }
         WiFi.persistent(false);            // passwords are saved by wlan.cpp only, so a factory reset gets them all
         if (!WiFi.mode(WIFI_STA)) { Serial.println("[wifi] radio failed"); users = 0; return false; }
         WiFi.setAutoReconnect(false);      // wlan.cpp decides when to reconnect
     }
     // Linked: always awake, or packets from other boards get lost. Else sleep between packets (battery).
-    WiFi.setSleep(users & WLAN_R_LINK ? WIFI_PS_NONE : WIFI_PS_MIN_MODEM);
+    WiFi.setSleep(users & (WLAN_R_LINK | WLAN_R_UPDATE) ? WIFI_PS_NONE : WIFI_PS_MIN_MODEM);
     if (!users && before) WiFi.mode(WIFI_OFF);
     return true;
 }
 
 bool wlan_hw_begin()
 {
-    static bool hooked = false;
-    if (!hooked) { WiFi.onEvent(on_event); hooked = true; }
     if (!wlan_hw_radio(WLAN_R_WIFI, true)) return false;
     WiFi.setMinSecurity(WIFI_AUTH_WPA_PSK);
     s_ip = false;

@@ -1,0 +1,22 @@
+# Pushing a tag like v01.28.00 builds that version and publishes it as a
+# release. Boards then find it under Settings > Update.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install platformio
+      - run: pio run -e esp32s3
+      - run: python tools/make_update.py .pio/build/esp32s3/firmware.bin update.txt "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file whats-new.txt .pio/build/esp32s3/firmware.bin update.txt
+        env:
+          GH_TOKEN: ${{ github.token }}

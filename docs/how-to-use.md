@@ -36,10 +36,11 @@ tap its **+** for +1, and hold for steps of 5.
 
 - **Game:** who goes first, new game, view, starting life (20, 30, 40 or custom),
   number of players, turn tracker and rules.
-- **Device:** theme, sound, brightness, battery and factory reset.
+- **Device:** theme, sound, brightness, battery, About and factory reset.
 - **Sync:** link boards (see below).
 - **Wi-Fi:** off by default. The board remembers up to five networks. The game does
   not need it.
+- **Update:** the version, and installing a new one (see below).
 
 ### Views
 
@@ -67,6 +68,22 @@ Boards talk to each other directly, so no Wi-Fi network is needed.
 3. Press **Start game** on the host.
 
 If the host is lost, choose **Host it here** on another board to keep playing.
+
+## Updating
+
+**Settings > Update** shows the version on the board. Installing needs 30% battery or
+USB power from a computer. The board restarts by itself, and the game and settings are
+kept. If something goes wrong, the board keeps the version it had.
+
+- **From GitHub:** connect to Wi-Fi, choose **Update from GitHub** and press
+  **Update now**. If the board is up to date, you can install the same version again.
+- **From another board:** no Wi-Fi network is needed.
+  1. On the board with the version you want, choose **Share with another board**. It
+     shows a 4 digit code.
+  2. On the other board, choose **Get from another board**, pick the first board and
+     type its code.
+
+  Linked boards leave the table meanwhile and come back when it is done.
 
 ## Factory reset
 

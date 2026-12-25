@@ -5,6 +5,7 @@
 #include "hal/audio.h"
 #include "hal/battery.h"
 #include "game/session.h"
+#include "net/update.h"
 #include "ui/ui.h"
 
 static constexpr int SCREEN_ROTATION = 0;   // 0 = portrait (320x480)
@@ -42,6 +43,8 @@ void loop()
     if (millis() - last > 1000) {
         last = millis();
         battery_update();
+        static bool ok = false;
+        if (!ok && last > 6000) { ok = true; update_boot_ok(); }   // it started fine: keep this version
     }
     delay(50);
 }

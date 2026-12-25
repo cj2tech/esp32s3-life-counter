@@ -14,8 +14,11 @@ src/game/session.*    the running game and settings
 src/game/storage*     saving to flash
 src/net/link*         linking boards over ESP-NOW
 src/net/wlan*         Wi-Fi
+src/net/update*       updates from GitHub or another board
 src/ui/               screens, menus, themes and tools
 src/ui/fonts/         generated fonts, icons and pictures
+src/version.h         the version, credit and repository address
+tools/make_update.py  makes the file boards read to find an update
 ```
 
 ## Good to know
@@ -36,3 +39,16 @@ src/ui/fonts/         generated fonts, icons and pictures
 - Use `touch_guard()` and `touch_slider()` on new controls so scrolling does not
   press them.
 - The game is saved about 1.5 seconds after the last change.
+- An update goes to the other half of the flash. The board starts it only if its
+  checksum is right, and goes back to the old version if the new one crashes in its
+  first seconds (`update_hw.cpp`).
+
+## Publishing an update
+
+1. Raise `APP_VERSION` in `src/version.h` and list the changes in `whats-new.txt`,
+   one per line.
+2. Push a tag that is `v` plus the version, such as `v01.28.00`. GitHub then builds
+   the firmware and publishes the release (`.github/workflows/release.yml`).
+
+Boards read the latest release of the repository in `src/version.h`. It must be
+public, and copies of this project should put their own address there.

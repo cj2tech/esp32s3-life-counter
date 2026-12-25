@@ -780,6 +780,8 @@ static void build_battery_row(lv_obj_t *tab)
     bat_timer_cb(nullptr);
 }
 
+static void about_cb(lv_event_t *) { ui_sound_click(); ui_about_open(); }
+
 static void build_settings_tab(lv_obj_t *tab)
 {
     const Settings &st = session_settings();
@@ -824,6 +826,9 @@ static void build_settings_tab(lv_obj_t *tab)
     lv_obj_add_event_cb(ud, undo_time_cb, LV_EVENT_VALUE_CHANGED, nullptr);
     section(tab, "DEVICE");
     build_battery_row(tab);
+    lv_obj_t *ab = theme::button(tab, nullptr, lv_pct(100), 48, about_cb, nullptr);
+    lv_obj_align(theme::label(ab, "About", &lv_font_montserrat_16, theme::text()), LV_ALIGN_LEFT_MID, 10, 0);
+    lv_obj_align(theme::label(ab, LV_SYMBOL_RIGHT, &lv_font_montserrat_16, theme::text_dim()), LV_ALIGN_RIGHT_MID, -10, 0);
     lv_obj_t *fr = theme::button(tab, "Factory Reset", lv_pct(100), 48, reset_open_cb, nullptr);
     theme::set_fill(fr, reset_red());
     lv_obj_set_style_text_color(fr, lv_color_white(), 0);   // white on red in every theme
@@ -834,11 +839,11 @@ static void build_settings_tab(lv_obj_t *tab)
 static void close_cb(lv_event_t *) { ui_sound_click(); ui_menu_close(); }
 
 // Two levels (user: menu too busy): Tools / Settings at the top, and a row of
-// sub-tabs (icon over a short name) for the open group under it.
-enum { TAB_MANA, TAB_CALC, TAB_DICE, TAB_HISTORY, TAB_GAME, TAB_SETTINGS, TAB_SYNC, TAB_WIFI, NUM_MENU_TABS };
+// sub-tabs (icon over a short name) for the open group at the bottom.
+enum { TAB_MANA, TAB_CALC, TAB_DICE, TAB_HISTORY, TAB_GAME, TAB_SETTINGS, TAB_SYNC, TAB_WIFI, TAB_UPDATE, NUM_MENU_TABS };
 static_assert(TAB_SETTINGS == TAB_SETTINGS_IDX, "update TAB_SETTINGS_IDX");
-static const char *const TAB_ICONS[NUM_MENU_TABS] = {ICON_MANA, ICON_CALC, ICON_DICE, ICON_HISTORY, ICON_USERS, ICON_COG, ICON_SYNC, ICON_WIFI};
-static const char *const TAB_NAMES[NUM_MENU_TABS] = {"Mana", "Calculator", "Dice", "History", "Game", "Device", "Sync", "Wi-Fi"};
+static const char *const TAB_ICONS[NUM_MENU_TABS] = {ICON_MANA, ICON_CALC, ICON_DICE, ICON_HISTORY, ICON_USERS, ICON_COG, ICON_SYNC, ICON_WIFI, ICON_DOWNLOAD};
+static const char *const TAB_NAMES[NUM_MENU_TABS] = {"Mana", "Calculator", "Dice", "History", "Game", "Device", "Sync", "Wi-Fi", "Update"};
 enum { GROUP_TOOLS, GROUP_SETTINGS, NUM_GROUPS };
 static const char *const GROUP_NAMES[NUM_GROUPS] = {"Tools", "Settings"};
 static const char *const GROUP_ICONS[NUM_GROUPS] = {ICON_TOOLS, ICON_COG};
@@ -932,10 +937,10 @@ static void build_sub_row()
         lv_obj_set_flex_grow(b, 1);
         lv_obj_set_style_radius(b, 0, 0);
         lv_obj_set_style_pad_all(b, 2, 0);
-        lv_obj_set_style_bg_color(b, on ? lv_color_mix(theme::accent(), theme::surface(), 90) : theme::surface(), 0);
+        lv_obj_set_style_bg_color(b, on ? lv_color_mix(theme::accent(), theme::surface(), 90) : theme::bg(), 0);
         lv_obj_set_style_border_width(b, 0, 0);   // the strip carries the trim
         if (on) {
-            lv_obj_set_style_border_side(b, LV_BORDER_SIDE_BOTTOM, 0);
+            lv_obj_set_style_border_side(b, LV_BORDER_SIDE_TOP, 0);   // toward the page
             lv_obj_set_style_border_width(b, 3, 0);
             lv_obj_set_style_border_color(b, theme::accent(), 0);
         }
@@ -970,11 +975,14 @@ static void bat_timer_cb(lv_timer_t *)
     lv_obj_set_style_bg_color(s_bat_fill, ui_battery_color(pct), 0);
 }
 
+// The content is 300 wide in every theme: a frame around the menu comes off the padding.
+static int page_pad() { return 10 - lv_obj_get_style_border_width(s_menu, 0); }
+
 static lv_obj_t *tab_page(lv_obj_t *tv, const char *name)
 {
     lv_obj_t *t = lv_tabview_add_tab(tv, name);
     lv_obj_set_flex_flow(t, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(t, 10, 0);
+    lv_obj_set_style_pad_all(t, page_pad(), 0);
     lv_obj_set_style_pad_row(t, 6, 0);
     lv_obj_set_scroll_dir(t, LV_DIR_VER);
     theme::scroll_page(t);
@@ -992,8 +1000,8 @@ static void build_history_tab(lv_obj_t *ht)
     lv_obj_align(ut, LV_ALIGN_CENTER, 14, 0);
     s_hist_list = lv_obj_create(ht);
     theme::plain(s_hist_list);
-    lv_obj_set_width(s_hist_list, 300 - 2 * lv_obj_get_style_border_width(s_menu, 0) + 9);   // reaches into the page's edge, for the scroll bar
-    lv_obj_set_style_pad_right(s_hist_list, 9, 0);
+    lv_obj_set_width(s_hist_list, 300 + page_pad() - 1);   // reaches into the page's edge, for the scroll bar
+    lv_obj_set_style_pad_right(s_hist_list, page_pad() - 1, 0);
     lv_obj_set_flex_grow(s_hist_list, 1);
     lv_obj_add_flag(s_hist_list, LV_OBJ_FLAG_SCROLLABLE);
     theme::scroll_page(s_hist_list);
@@ -1018,6 +1026,7 @@ static void build_tab(int t)
     case TAB_SETTINGS: build_settings_tab(p); break;
     case TAB_SYNC:     ui_link_build_tab(p); break;   // link boards (user: own tab under Settings)
     case TAB_WIFI:     ui_wifi_build_tab(p); break;
+    case TAB_UPDATE:   ui_update_build_tab(p); break;   // user: own tab under Settings
     }
 }
 
@@ -1059,16 +1068,17 @@ void ui_menu_open(int start_tab)
 
     s_sub_row = lv_obj_create(s_menu);
     theme::plain(s_sub_row);
-    lv_obj_set_size(s_sub_row, 320, SUB);
-    lv_obj_set_pos(s_sub_row, 0, HEAD);
-    lv_obj_set_style_bg_color(s_sub_row, theme::surface(), 0);
+    lv_obj_set_size(s_sub_row, lv_pct(100), SUB);
+    lv_obj_align(s_sub_row, LV_ALIGN_BOTTOM_LEFT, 0, 0);   // sub-tabs at the bottom (user)
+    lv_obj_set_style_bg_color(s_sub_row, theme::bg(), 0);
     lv_obj_set_style_bg_opa(s_sub_row, LV_OPA_COVER, 0);
+    theme::trim(s_sub_row);
     lv_obj_set_flex_flow(s_sub_row, LV_FLEX_FLOW_ROW);
 
     // The tabview only holds the pages; its own tab bar is hidden.
     s_tv = lv_tabview_create(s_menu, LV_DIR_TOP, 0);
-    lv_obj_set_size(s_tv, lv_pct(100), 480 - HEAD - SUB);   // inside the frame some themes have
-    lv_obj_set_pos(s_tv, 0, HEAD + SUB);
+    lv_obj_set_size(s_tv, lv_pct(100), 480 - HEAD - SUB - 2 * lv_obj_get_style_border_width(s_menu, 0));   // inside the frame some themes have
+    lv_obj_set_pos(s_tv, 0, HEAD);
     lv_obj_set_style_bg_color(s_tv, theme::surface(), 0);
     lv_obj_add_flag(lv_tabview_get_tab_btns(s_tv), LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(lv_tabview_get_content(s_tv), LV_OBJ_FLAG_SCROLLABLE);   // tabs by tapping only
@@ -1094,6 +1104,8 @@ void ui_menu_close()
     ui_link_close();
     ui_link_tab_gone();
     ui_wifi_close();
+    ui_update_close();
+    ui_update_tab_gone();
     ui_wifi_tab_gone();
     ui_tools_close();
     ui_mana_close();
@@ -1108,4 +1120,11 @@ void ui_menu_close()
     for (int i = 0; i < NUM_MENU_TABS; i++) { s_pages[i] = nullptr; s_built[i] = false; }
     for (int i = 0; i < 4; i++) s_turn_ctl[i] = s_turn_row[i] = nullptr;
     if (s_bat_timer) { lv_timer_del(s_bat_timer); s_bat_timer = nullptr; }
+}
+
+void ui_menu_open_wifi()
+{
+    ui_update_close();
+    if (!ui_menu_is_open()) ui_menu_open(TAB_WIFI);
+    else show_tab(TAB_WIFI);
 }

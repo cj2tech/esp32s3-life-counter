@@ -18,6 +18,7 @@ to eight boards into one game.
 - **Tools:** 3D dice and coins, planar die, calculator, floating mana, and "who goes first?"
 - **Linked boards** over ESP-NOW, with no Wi-Fi network needed
 - **11 themes**, each with its own colors, numbers and sounds
+- **Updates** from GitHub over Wi-Fi, or straight from another board
 - **Battery level** with low-battery warnings
 - Games and settings are saved and survive a restart
 

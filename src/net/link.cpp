@@ -1021,6 +1021,24 @@ void link_set_players(uint8_t want, uint8_t mask)
 
 void link_auto_split() { link_set_players(LINK_W_AUTO, 0); }
 
+void link_pause(bool on)
+{
+    static bool was = false;
+    if (on) {
+        if (!s_radio) return;
+        was = true;
+        end_survey();
+        radio_off();
+    } else if (was) {
+        was = false;
+        uint8_t ch = s_ch;
+        if (!radio_on()) return;
+        if (wlan_status() != WlanStatus::Connected) s_ch = ch;   // the table was here
+        s_host_seen = now();
+        s_dirty = true;
+    }
+}
+
 bool link_enabled() { return !session_settings().link_off; }
 
 void link_enable(bool on)
