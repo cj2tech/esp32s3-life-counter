@@ -70,5 +70,17 @@ lv_color_t ui_battery_color(int pct);  // red to yellow to green, a step per 10%
 
 const char *ui_link_status_text();     // "Hosting table 47", "Not linked", ...
 bool ui_menu_is_open();
+void ui_menu_open_game();              // Settings > Game
+void ui_menu_open_sync();              // Settings > Sync
+void ui_ask(const char *title, const char *text, lv_event_cb_t cb, void *user);   // Yes / Cancel box
+
+// Title page (title_screen.cpp)
+void ui_title_open();
+void ui_title_close();
+void ui_title_refresh();               // after a theme change; no-op if closed
+void ui_title_update();                // linked boards changed the game: game details on Resume
+bool ui_title_is_open();
+int  ui_title_players();               // players the next game starts with
+void ui_title_set_players(int n);      // Settings > Game, opened from the title page
 lv_point_t ui_menu_button_pos();
 bool ui_has_side_tiles();         // center of the round menu button (link badge)

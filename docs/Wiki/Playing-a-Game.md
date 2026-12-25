@@ -1,3 +1,23 @@
+## Title page
+
+![The title page, without and with a game in progress](images/title-page.png)
+
+The board always starts here, after a restart or after it was switched off.
+
+| Button | What it does |
+|---|---|
+| Resume | Goes back to the game in progress. Shows its players, type and turn |
+| Start 20 Life | Starts a standard game |
+| Start 40 Life | Starts a Commander game, with commander damage |
+| Sync Play | Turns Sync on and opens it, to [link boards](Linking-Boards) |
+| Settings | Opens the [[Settings]] |
+
+A new game has as many players as the last one, and the board picks who goes first. To
+change the number, pick it in **Settings > Game** before you tap Start.
+
+To come back here during a game, open **Settings > Device** and tap **Return to Title**. The
+game stays as it is.
+
 ## Life totals
 
 ![A game in progress, and a player who is out](images/game.png)
@@ -50,7 +70,8 @@ next to a name switch to another player.
 
 ## New game
 
-In **Settings > Game**:
+Use the [title page](#title-page), or **Settings > Game** for a different starting life or
+other rules:
 
 - **New game** starts over with the starting life, players and rules picked on that page,
   then picks who goes first.

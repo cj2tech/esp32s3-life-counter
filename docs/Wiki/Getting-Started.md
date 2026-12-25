@@ -111,10 +111,10 @@ devices such as a second board. More fixes are in [[Troubleshooting]].
 
 ## First start
 
-The board starts with a four-player Commander game at 40 life. To change that:
+The board opens the title page. Tap **Start 20 Life** or **Start 40 Life** to play. The
+board then picks who goes first.
 
-1. Tap the **menu button** in the middle of the screen and open **Settings > Game**.
-2. Pick the starting life and the number of players.
-3. Press **New game**. The board then picks who goes first.
+The first game has four players. To change that, open **Settings** on the title page, pick
+the number of players, close the menu, and tap a Start button.
 
 Next: [[Playing a Game]].

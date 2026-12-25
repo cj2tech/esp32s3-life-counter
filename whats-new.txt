@@ -1,1 +1,3 @@
-Added: "Who goes first?" plays on every linked board at once
+Added: title page when the board starts, with Resume, Start 20 Life, Start 40 Life, Sync Play and Settings
+Added: "Return to Title" in Settings > Device
+Changed: the theme picker is now above About in Settings > Device

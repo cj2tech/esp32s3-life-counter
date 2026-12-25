@@ -1,5 +1,18 @@
 # How to use it
 
+## Title page
+
+The board always starts here, also after it was switched off:
+
+- **Resume** goes back to the game in progress. It shows the number of players, the
+  game type and the turn.
+- **Start 20 Life** and **Start 40 Life** start a new game with as many players as last
+  time, then pick who goes first. 40 life is a Commander game.
+- **Sync Play** turns Sync on and opens it, to link boards.
+- **Settings** opens the menu.
+
+**Settings > Device > Return to Title** brings you back here.
+
 ## Life totals
 
 - **Tap** the right half of a tile for +1 or the left half for -1. **Hold** for
@@ -36,7 +49,8 @@ tap its **+** for +1, and hold for steps of 5.
 
 - **Game:** who goes first, new game, view, starting life (20, 30, 40 or custom),
   number of players, turn tracker and rules.
-- **Device:** theme, sound, brightness, battery, About and factory reset.
+- **Device:** return to the title page, sound, brightness, undo time, battery, theme,
+  About and factory reset.
 - **Sync:** link boards (see below).
 - **Wi-Fi:** off by default. The board remembers up to five networks. The game does
   not need it.
@@ -62,8 +76,8 @@ an alert that repeats every 1 to 30 minutes.
 
 Boards talk to each other directly, so no Wi-Fi network is needed.
 
-1. On one board, open **Settings > Sync** and choose **Host this game**. Pick its
-   players. It shows a two-digit table code.
+1. On one board, tap **Sync Play** on the title page or open **Settings > Sync**,
+   and choose **Host this game**. Pick its players. It shows a two-digit table code.
 2. On the others, choose **Join a game**, tap that code and pick their players.
 3. Press **Start game** on the host.
 

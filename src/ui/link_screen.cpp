@@ -594,6 +594,7 @@ static void start_cb(lv_event_t *)
     link_lobby_start();
     ui_link_close();
     ui_menu_close();
+    ui_title_close();
     ui_sound_up();
     if (first) {   // a fresh start for everyone, then who goes first
         session_restart();
@@ -894,7 +895,7 @@ static void chip_update()
 {
     LinkStatus ls = link_status();
     bool on = ls == LinkStatus::Hosting || ls == LinkStatus::Linked || ls == LinkStatus::Lost || ls == LinkStatus::Joining;
-    if (!on || s_root || ui_menu_is_open() || ui_pick_is_open()) {   // would cover the pick's banner
+    if (!on || s_root || ui_menu_is_open() || ui_title_is_open() || ui_pick_is_open()) {   // would cover the pick's banner
         if (s_chip) lv_obj_add_flag(s_chip, LV_OBJ_FLAG_HIDDEN);
         if (s_chip2) lv_obj_add_flag(s_chip2, LV_OBJ_FLAG_HIDDEN);
         return;
@@ -1013,11 +1014,14 @@ static void link_timer_cb(lv_timer_t *)
     }
     if (ev & LINK_EV_SEAT_LOST) ui_sound_down();
     // Open link page: follow what happens (boards joining, games found, joined)
-    // Joined but not seated: the waiting screen stays up (also after a restart)
-    if (link_waiting() && s_page != PG_WAIT && s_page != PG_JOIN && s_page != PG_SEAT) { ui_menu_close(); show(PG_WAIT); ev = 0; }
+    if (ev & (LINK_EV_REBUILD | LINK_EV_STATE)) ui_title_update();
+    // Joined but not seated: the waiting screen stays up. After a restart the title page
+    // comes first, and Resume leads here.
+    if (link_waiting() && !ui_title_is_open() && s_page != PG_WAIT && s_page != PG_JOIN && s_page != PG_SEAT) { ui_menu_close(); show(PG_WAIT); ev = 0; }
     if (s_body) {
         if (s_page == PG_WAIT && link_is_client() && !link_waiting()) {
             ui_link_close();   // seated: straight to the game
+            ui_title_close();
             ui_menu_close();
             ui_sound_up();
         } else if ((s_page == PG_HOST && (ev & (LINK_EV_STATUS | LINK_EV_STATE))) ||

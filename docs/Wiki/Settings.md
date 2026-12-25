@@ -23,11 +23,12 @@ Starting life, players and commander damage only count from the next **New game*
 
 ![The Device tab and the battery warning](images/settings-device.png)
 
-- **Theme**: eleven looks, each with its own colors, numbers and sounds (see below).
+- **Return to Title**: opens the [title page](Playing-a-Game#title-page). The game is kept.
 - **Sound**: button sounds and volume.
 - **Brightness**: a darker screen makes the battery last longer.
 - **Undo button shows for**: 3 to 30 seconds.
 - **Battery**: the level. The board warns at 15% and again at 5%.
+- **Theme**: eleven looks, each with its own colors, numbers and sounds (see below).
 - **About**: the version, license and credit.
 
 ![All eleven themes](images/themes.png)

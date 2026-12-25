@@ -1786,6 +1786,7 @@ static void pick_start_here(uint8_t by)
 
 void ui_pick_first_player()
 {
+    ui_title_close();
     pick_end();
     if (!link_ask_pick()) { pick_start_here(link_origin()); return; }
     s_pick_asked = true;             // the host answers with ui_pick_from_link()
@@ -1795,6 +1796,7 @@ void ui_pick_first_player()
 
 void ui_pick_from_link()
 {
+    ui_title_close();
     bool host = link_status() == LinkStatus::Hosting;
     // Already picking: the board that asked gets to see that one.
     if (host && s_pick_on && !s_pick_done && s_pick.players == session_game().num_players()) return;
@@ -1861,6 +1863,7 @@ void ui_init()
     ui_rebuild();
     if (!s_timer) s_timer = lv_timer_create(tick_cb, 100, nullptr);   // also drives the undo ring
     ui_link_init();
+    ui_title_open();   // always first after switching on; needs to know if this board is linked
     ui_wifi_init();
     ui_battery_init();
 }

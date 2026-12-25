@@ -248,6 +248,7 @@ static void players_cb(lv_event_t *e)
 {
     lv_obj_t *m = lv_event_get_target(e);
     s_pending_players = (uint8_t)(lv_btnmatrix_get_selected_btn(m) + 1);
+    ui_title_set_players(s_pending_players);
     ui_sound_click();
 }
 
@@ -261,13 +262,14 @@ static void confirm_cb(lv_event_t *e)
     if (what == 0) session_new_game((Format)s_pending_format, s_pending_players, s_pending_life);
     else session_restart();
     ui_menu_close();
+    ui_title_close();
     ui_rebuild();
     ui_sound_up();
     // A new game goes straight on to who goes first (nothing to pick with one player).
     if (what == 0 && session_game().num_players() > 1) ui_pick_first_player();
 }
 
-static void ask(const char *title, const char *text, uintptr_t what)
+void ui_ask(const char *title, const char *text, lv_event_cb_t cb, void *user)
 {
     static const char *btns[] = {"Yes", "Cancel", ""};
     lv_obj_t *m = lv_msgbox_create(nullptr, title, text, btns, false);
@@ -279,8 +281,9 @@ static void ask(const char *title, const char *text, uintptr_t what)
     lv_obj_t *bm = lv_msgbox_get_btns(m);
     style_btnm(bm);
     lv_obj_set_height(bm, 48);
-    lv_obj_add_event_cb(m, confirm_cb, LV_EVENT_VALUE_CHANGED, (void *)what);
+    lv_obj_add_event_cb(m, cb, LV_EVENT_VALUE_CHANGED, user);
 }
+static void ask(const char *title, const char *text, uintptr_t what) { ui_ask(title, text, confirm_cb, (void *)what); }
 
 static void new_game_cb(lv_event_t *)
 {
@@ -294,6 +297,12 @@ static void first_cb(lv_event_t *)
 {
     ui_menu_close();          // runs on the game screen
     ui_pick_first_player();
+}
+
+static void title_cb(lv_event_t *)
+{
+    ui_sound_click();
+    ui_title_open();
 }
 
 static void restart_cb(lv_event_t *) { ask("Reset totals?", "Same players and format, back to starting life.", 1); }
@@ -361,7 +370,7 @@ static void build_game_tab(lv_obj_t *tab)
 {
     const Game &g = session_game();
     s_pending_format = g.state().format;
-    s_pending_players = (uint8_t)g.num_players();
+    s_pending_players = (uint8_t)ui_title_players();
     s_pending_life = g.state().start_life;
 
     // Game actions first: who starts, then reset / new game side by side.
@@ -574,12 +583,18 @@ static void build_turn_rows(lv_obj_t *tab)
 
 static constexpr int TAB_SETTINGS_IDX = 5;   // checked against the tab enum below
 
+static lv_coord_t device_scroll();
+static void       device_scroll_to(lv_coord_t y);
+
 static void theme_apply_cb(void *)
 {
+    lv_coord_t y = device_scroll();   // the picker is far down: stay there
     ui_menu_close();
     ui_apply_theme();
     ui_rebuild();
+    ui_title_refresh();
     ui_menu_open(TAB_SETTINGS_IDX);
+    device_scroll_to(y);
 }
 
 static void theme_cb(lv_event_t *e)
@@ -785,23 +800,7 @@ static void about_cb(lv_event_t *) { ui_sound_click(); ui_about_open(); }
 static void build_settings_tab(lv_obj_t *tab)
 {
     const Settings &st = session_settings();
-#if SHOW_THEME_PICKER
-    section(tab, "THEME");
-    lv_obj_t *tr = lv_obj_create(tab);
-    theme::plain(tr);
-    lv_obj_set_size(tr, lv_pct(100), LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(tr, LV_FLEX_FLOW_ROW_WRAP);
-    lv_obj_set_style_pad_gap(tr, 6, 0);
-    for (int i = 0; i < theme::NUM_THEMES; i++) {
-        bool on = i == theme::current();
-        lv_obj_t *b = theme::button(tr, nullptr, 96, 44, theme_cb, (void *)(uintptr_t)i);
-        lv_obj_set_style_bg_color(b, theme::preview_bg(i), 0);   // each button in its own theme's colors
-        lv_obj_set_style_border_color(b, theme::preview_accent(i), 0);
-        lv_obj_set_style_border_width(b, on ? 3 : 0, 0);
-        lv_obj_t *l = theme::label(b, theme::name(i), &lv_font_montserrat_14, theme::preview_accent(i));   // 14: "Bubblegum" fits
-        lv_obj_center(l);
-    }
-#endif
+    theme::button(tab, "Return to Title", lv_pct(100), 48, title_cb, nullptr);
     section(tab, "SOUND");
     switch_row(tab, "Button sounds", st.sound, sound_cb);
     slider_row(tab, "Volume", st.volume, 0, volume_cb);
@@ -826,6 +825,23 @@ static void build_settings_tab(lv_obj_t *tab)
     lv_obj_add_event_cb(ud, undo_time_cb, LV_EVENT_VALUE_CHANGED, nullptr);
     section(tab, "DEVICE");
     build_battery_row(tab);
+#if SHOW_THEME_PICKER
+    section(tab, "THEME");
+    lv_obj_t *tr = lv_obj_create(tab);
+    theme::plain(tr);
+    lv_obj_set_size(tr, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(tr, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_style_pad_gap(tr, 6, 0);
+    for (int i = 0; i < theme::NUM_THEMES; i++) {
+        bool on = i == theme::current();
+        lv_obj_t *b = theme::button(tr, nullptr, 96, 44, theme_cb, (void *)(uintptr_t)i);
+        lv_obj_set_style_bg_color(b, theme::preview_bg(i), 0);   // each button in its own theme's colors
+        lv_obj_set_style_border_color(b, theme::preview_accent(i), 0);
+        lv_obj_set_style_border_width(b, on ? 3 : 0, 0);
+        lv_obj_t *l = theme::label(b, theme::name(i), &lv_font_montserrat_14, theme::preview_accent(i));   // 14: "Bubblegum" fits
+        lv_obj_center(l);
+    }
+#endif
     lv_obj_t *ab = theme::button(tab, nullptr, lv_pct(100), 48, about_cb, nullptr);
     lv_obj_align(theme::label(ab, "About", &lv_font_montserrat_16, theme::text()), LV_ALIGN_LEFT_MID, 10, 0);
     lv_obj_align(theme::label(ab, LV_SYMBOL_RIGHT, &lv_font_montserrat_16, theme::text_dim()), LV_ALIGN_RIGHT_MID, -10, 0);
@@ -1095,6 +1111,14 @@ void ui_menu_open(int start_tab)
     session_game().seal();
 }
 
+static lv_coord_t device_scroll() { return s_pages[TAB_SETTINGS] ? lv_obj_get_scroll_y(s_pages[TAB_SETTINGS]) : 0; }
+static void device_scroll_to(lv_coord_t y)
+{
+    if (!s_pages[TAB_SETTINGS]) return;
+    lv_obj_update_layout(s_pages[TAB_SETTINGS]);
+    lv_obj_scroll_to_y(s_pages[TAB_SETTINGS], y, LV_ANIM_OFF);
+}
+
 bool ui_menu_is_open() { return s_menu != nullptr; }
 
 void ui_menu_close()
@@ -1121,6 +1145,9 @@ void ui_menu_close()
     for (int i = 0; i < 4; i++) s_turn_ctl[i] = s_turn_row[i] = nullptr;
     if (s_bat_timer) { lv_timer_del(s_bat_timer); s_bat_timer = nullptr; }
 }
+
+void ui_menu_open_game() { ui_menu_open(TAB_GAME); }
+void ui_menu_open_sync() { ui_menu_open(TAB_SYNC); }
 
 void ui_menu_open_wifi()
 {
