@@ -47,7 +47,7 @@ tools/make_update.py  makes the file boards read to find an update
 
 1. Raise `APP_VERSION` in `src/version.h` and list the changes in `whats-new.txt`,
    one per line.
-2. Push a tag that is `v` plus the version, such as `v01.28.00`. GitHub then builds
+2. On GitHub, open Actions > Release > Run workflow. GitHub then builds
    the firmware and publishes the release (`.github/workflows/release.yml`).
 
 Boards read the latest release of the repository in `src/version.h`. It must be
