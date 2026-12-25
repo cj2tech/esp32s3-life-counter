@@ -52,37 +52,6 @@ Other boards need changes to `lib/board_bsp/` and `src/hal/`.
    [PlatformIO extension](https://platformio.org/install/ide?install=vscode).
 2. Download or clone this repository and open its folder in VS Code.
 
-## Try it on your PC
-
-No board yet? The simulator runs the same code in a window on Windows or Linux,
-with the mouse as touch. It needs neither a board nor a PlatformIO build, only
-Python, which PlatformIO already includes on Windows. Run it in the project folder:
-
-Windows (PowerShell):
-
-```powershell
-.\tools\simulator\start-simulator.bat
-```
-
-Linux:
-
-```sh
-sh tools/simulator/start-simulator.sh
-```
-
-On Windows you can also double-click `start-simulator.bat` in `tools/simulator`.
-
-The first start downloads about 110 MB and takes a few minutes.
-
-| Key | What it does |
-|---|---|
-| F5 | Rebuild and restart |
-| F6 | Next battery level |
-| F12 | Save a picture of the screen |
-
-See the [simulator's own page](tools/simulator/README.md) for options, such as
-opening several boards that can link.
-
 ## Build
 
 This only compiles the firmware, so no board is needed. The first build downloads
@@ -139,6 +108,37 @@ If the board is not found, hold **BOOT**, tap **RESET**, release **BOOT**, and u
 again. Boards that link together should all run the same version.
 
 To work on the code, start with [How the code is organized](docs/code.md).
+
+## Running the simulator
+
+No board yet? The simulator runs the same code in a window on Windows or Linux,
+with the mouse as touch. It needs neither a board nor a PlatformIO build, only
+Python, which PlatformIO already includes on Windows. Run it in the project folder:
+
+Windows (PowerShell):
+
+```powershell
+.\tools\simulator\start-simulator.bat
+```
+
+Linux:
+
+```sh
+sh tools/simulator/start-simulator.sh
+```
+
+On Windows you can also double-click `start-simulator.bat` in `tools/simulator`.
+
+The first start downloads about 110 MB and takes a few minutes.
+
+| Key | What it does |
+|---|---|
+| F5 | Rebuild and restart |
+| F6 | Next battery level |
+| F12 | Save a picture of the screen |
+
+See the [simulator's own page](tools/simulator/README.md) for options, such as
+opening several boards that can link.
 
 ## License and credit
 
