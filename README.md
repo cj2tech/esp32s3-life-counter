@@ -55,14 +55,33 @@ Other boards need changes to `lib/board_bsp/` and `src/hal/`.
 ## Try it on your PC
 
 No board yet? The simulator runs the same code in a window on Windows or Linux,
-with the mouse as touch. It needs neither a board nor a PlatformIO build:
+with the mouse as touch. It needs neither a board nor a PlatformIO build, only
+Python, which PlatformIO already includes on Windows. Run it in the project folder:
 
-- **Windows:** double-click `start-simulator.bat` in `tools/simulator`. It needs
-  Python, which PlatformIO already includes.
-- **Linux:** run `sh tools/simulator/start-simulator.sh`.
+Windows (PowerShell):
 
-The first start downloads about 110 MB and takes a few minutes. See the
-[simulator's own page](tools/simulator/README.md) for keys and options.
+```powershell
+.\tools\simulator\start-simulator.bat
+```
+
+Linux:
+
+```sh
+sh tools/simulator/start-simulator.sh
+```
+
+On Windows you can also double-click `start-simulator.bat` in `tools/simulator`.
+
+The first start downloads about 110 MB and takes a few minutes.
+
+| Key | What it does |
+|---|---|
+| F5 | Rebuild and restart |
+| F6 | Next battery level |
+| F12 | Save a picture of the screen |
+
+See the [simulator's own page](tools/simulator/README.md) for options, such as
+opening several boards that can link.
 
 ## Build
 
@@ -70,27 +89,51 @@ This only compiles the firmware, so no board is needed. The first build download
 about 1 GB of tools. Press **Build** in the PlatformIO toolbar, or run this in the
 project folder:
 
-```
+Windows and Linux:
+
+```sh
 pio run -e esp32s3
+```
+
+If `pio` is not recognized, use its full path.
+
+Windows (PowerShell):
+
+```powershell
+& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32s3
+```
+
+Linux:
+
+```sh
+~/.platformio/penv/bin/pio run -e esp32s3
 ```
 
 ## Upload
 
 Connect the board by USB-C, then press **Upload** in the PlatformIO toolbar or run:
 
-```
+Windows and Linux:
+
+```sh
 pio run -e esp32s3 -t upload
 ```
 
-This also builds first if anything changed.
+If `pio` is not recognized, use its full path.
 
-Windows may not recognize `pio`. If so, use its full path in Command Prompt:
+Windows (PowerShell):
 
-```bat
-"%USERPROFILE%\.platformio\penv\Scripts\pio.exe" run -e esp32s3 -t upload
+```powershell
+& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32s3 -t upload
 ```
 
-To only build, leave out `-t upload`.
+Linux:
+
+```sh
+~/.platformio/penv/bin/pio run -e esp32s3 -t upload
+```
+
+This also builds first if anything changed.
 
 If the board is not found, hold **BOOT**, tap **RESET**, release **BOOT**, and upload
 again. Boards that link together should all run the same version.

@@ -4,9 +4,22 @@ Runs the life counter in a window on Windows or Linux. It compiles the code in
 this project's `src` folder for your PC, so it always shows the latest version.
 You don't need to build in PlatformIO first.
 
-- **Windows:** double-click `start-simulator.bat`.
-- **Linux:** run `sh tools/simulator/start-simulator.sh` (needs Python 3.8 or
-  newer).
+Run this in the project folder:
+
+Windows (PowerShell):
+
+```powershell
+.\tools\simulator\start-simulator.bat
+```
+
+Linux:
+
+```sh
+sh tools/simulator/start-simulator.sh
+```
+
+On Windows you can also double-click `start-simulator.bat`. It needs Python 3.8 or
+newer, which PlatformIO already includes on Windows.
 
 The first start downloads about 110 MB and compiles everything, which takes a few
 minutes. After that it only compiles what changed.
@@ -24,7 +37,20 @@ minutes. After that it only compiles what changed.
 The game and settings are kept between starts. If the code has a mistake, the
 window keeps running the version before, and the text window shows the mistake.
 
-Options, for example `start-simulator.bat --boards 2`:
+Options go behind the command. For example, to open two boards, run this in the
+project folder:
+
+Windows (PowerShell):
+
+```powershell
+.\tools\simulator\start-simulator.bat --boards 2
+```
+
+Linux:
+
+```sh
+sh tools/simulator/start-simulator.sh --boards 2
+```
 
 | Option | |
 |---|---|
