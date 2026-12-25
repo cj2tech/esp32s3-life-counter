@@ -48,27 +48,11 @@ Other boards need changes to `lib/board_bsp/` and `src/hal/`.
 ## Build
 
 This only compiles the firmware, so no board is needed. The first build downloads
-about 1 GB of tools. Press **Build** in the PlatformIO toolbar, or run one of these
-in the project folder.
-
-Any system:
+about 1 GB of tools. Press **Build** in the PlatformIO toolbar, or run this in the
+project folder:
 
 ```
 pio run -e esp32s3
-```
-
-Windows may not recognize `pio`. If so, use its full path.
-
-Windows Command Prompt:
-
-```bat
-"%USERPROFILE%\.platformio\penv\Scripts\pio.exe" run -e esp32s3
-```
-
-Windows PowerShell, which VS Code usually opens:
-
-```powershell
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32s3
 ```
 
 ## Upload
@@ -79,8 +63,15 @@ Connect the board by USB-C, then press **Upload** in the PlatformIO toolbar or r
 pio run -e esp32s3 -t upload
 ```
 
-This also builds first if anything changed. If Windows does not recognize `pio`, use
-the full path from [Build](#build) and add `-t upload` at the end.
+This also builds first if anything changed.
+
+Windows may not recognize `pio`. If so, use its full path in Command Prompt:
+
+```bat
+"%USERPROFILE%\.platformio\penv\Scripts\pio.exe" run -e esp32s3 -t upload
+```
+
+To only build, leave out `-t upload`.
 
 If the board is not found, hold **BOOT**, tap **RESET**, release **BOOT**, and upload
 again. Boards that link together should all run the same version.
