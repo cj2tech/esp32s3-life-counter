@@ -26,8 +26,9 @@ to eight boards into one game.
 
 ![All eleven themes](docs/images/themes.png)
 
-See [How to use it](docs/how-to-use.md) for every screen and gesture, and the
-[releases page](https://github.com/cj2tech/esp32s3-life-counter/releases) for what changed.
+The [wiki](https://github.com/cj2tech/esp32s3-life-counter/wiki) explains how to set it up
+and use it, with pictures. [How to use it](docs/how-to-use.md) is a short version, and the
+[releases page](https://github.com/cj2tech/esp32s3-life-counter/releases) lists what changed.
 
 ## Hardware
 
