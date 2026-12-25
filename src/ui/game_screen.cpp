@@ -1600,8 +1600,8 @@ void ui_rebuild()
 // ---------------------------------------------------------------- who goes first
 
 // Dims every tile but one; the lit tile goes around the table, slowing down,
-// and stops on a random player. Views that don't show everyone spin names in
-// a banner instead. Tap anywhere to dismiss once it has stopped.
+// and stops on a random player. The menu and undo buttons stay clear. Views that
+// don't show everyone spin names in a banner instead. Tap anywhere to dismiss once it has stopped.
 static lv_obj_t   *s_pick_layer, *s_pick_dim[MAX_PLAYERS], *s_pick_banner, *s_pick_lbl;
 static lv_timer_t *s_pick_timer;
 static int         s_pick_step, s_pick_steps, s_pick_target;
@@ -1611,6 +1611,7 @@ static void pick_end()
 {
     if (s_pick_timer) { lv_timer_del(s_pick_timer); s_pick_timer = nullptr; }
     if (s_pick_layer) { lv_obj_del_async(s_pick_layer); s_pick_layer = nullptr; }
+    for (lv_obj_t *&d : s_pick_dim) if (d) { lv_obj_del(d); d = nullptr; }
 }
 
 static void pick_show(int k, bool final)
@@ -1640,7 +1641,7 @@ static void pick_timer_cb(lv_timer_t *tm)
     if (s_pick_done) { pick_end(); return; }     // result has been up long enough
     s_pick_step++;
     bool final = s_pick_step >= s_pick_steps;
-    pick_show(s_pick_target - (s_pick_steps - s_pick_step) + 1000 * MAX_PLAYERS, final);
+    pick_show(s_pick_target - (s_pick_steps - s_pick_step) + 1000 * session_game().num_players(), final);
     if (final) {
         ui_sound_up();
         s_pick_done = true;
@@ -1675,7 +1676,8 @@ void ui_pick_first_player()
     if (s_pick_tiles) {
         for (int i = 0; i < s_tile_count; i++) {
             const Slot &sl = s_tiles[i].slot;
-            lv_obj_t *d = lv_obj_create(s_pick_layer);
+            lv_obj_t *d = lv_obj_create(lv_scr_act());
+            lv_obj_move_to_index(d, lv_obj_get_index(s_undo_btn));   // over the tiles, under the center buttons
             theme::plain(d);
             lv_obj_set_pos(d, sl.x + GAP, sl.y + GAP);
             lv_obj_set_size(d, sl.w - 2 * GAP, sl.h - 2 * GAP);
@@ -1705,7 +1707,7 @@ void ui_pick_first_player()
     s_pick_steps = 2 * n + 8 + (int)(storage_random() % (uint32_t)n);   // a couple of laps, then slow down
     s_pick_step = 0;
     s_pick_done = false;
-    pick_show(s_pick_target - s_pick_steps + 1000 * MAX_PLAYERS, false);
+    pick_show(s_pick_target - s_pick_steps + 1000 * n, false);
     s_pick_timer = lv_timer_create(pick_timer_cb, 80, nullptr);
 }
 
