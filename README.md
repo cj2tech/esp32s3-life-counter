@@ -44,11 +44,38 @@ Other boards need changes to `lib/board_bsp/` and `src/hal/`.
 1. Install [VS Code](https://code.visualstudio.com/) and the
    [PlatformIO extension](https://platformio.org/install/ide?install=vscode).
 2. Download or clone this repository and open its folder in VS Code.
-3. Connect the board by USB-C and press **Upload**, or run `pio run -t upload`.
+3. Connect the board by USB-C and press **Upload** in the PlatformIO toolbar.
    The first build downloads about 1 GB of tools.
 
-If the port does not show up, hold **BOOT**, tap **RESET**, release **BOOT**,
-and upload again. Boards that link together should all run the same version.
+Boards that link together should all run the same version.
+
+### From a terminal
+
+Run these in the project folder:
+
+```
+pio run -e esp32s3               build only
+pio run -e esp32s3 -t upload     build and flash
+pio device monitor               show the board's messages
+```
+
+**On Windows**, `pio` may not be recognized. In that case, use its full path.
+
+Command Prompt:
+
+```bat
+"%USERPROFILE%\.platformio\penv\Scripts\pio.exe" run -e esp32s3 -t upload
+```
+
+PowerShell, which VS Code opens by default:
+
+```powershell
+& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32s3 -t upload
+```
+
+### If the board is not found
+
+Hold **BOOT**, tap **RESET**, release **BOOT**, and upload again.
 
 To work on the code, start with [How the code is organized](docs/code.md).
 
