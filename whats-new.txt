@@ -1,6 +1,2 @@
-Update from GitHub over Wi-Fi
-Update from another board, no Wi-Fi network needed
-New About page in Settings > Device
-New look for the counters
-Folder tabs in the menu and smoother scrolling
-Fixed a crash when Wi-Fi was on
+Fixed: "Who goes first?" dimmed parts of the menu and undo buttons
+Fixed: With 3, 6 or 7 players the turn tracker could start on the wrong player
