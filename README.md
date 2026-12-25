@@ -33,11 +33,16 @@ See [How to use it](docs/how-to-use.md) for every screen and gesture, and the
 
 | Part | Details |
 |---|---|
-| Board | [LCDwiki 3.5" ESP32-S3 display](https://www.lcdwiki.com/3.5inch_ESP32-S3_Display) |
+| Board | 3.5" ESP32-S3 touch module: [buy on Amazon](https://link.amazon/B043h3rm9), [specs and pinout](https://www.lcdwiki.com/3.5inch_ESP32-S3_Display) |
 | Chip | ESP32-S3, 16 MB flash, 8 MB PSRAM |
 | Screen | 320x480 IPS with touch (ST77922) |
 | Sound (optional) | Speaker on the board's connector |
-| Power | USB-C, or a Li-Po battery on the board's connector |
+| Power | USB-C, or a 3.7 V Li-Po battery on the board's connector |
+| Battery (optional) | 4000 mAh: [MakerHawk](https://link.amazon/B03Y4XyPb) or [MakerNova](https://link.amazon/B0alv6lrw) |
+
+Before plugging in a battery, check that the plug fits and that + and - match the
+board. Batteries with the same plug can be wired the other way around, which can
+damage the board.
 
 Other boards need changes to `lib/board_bsp/` and `src/hal/`.
 
