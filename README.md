@@ -1,0 +1,75 @@
+# ESP32-S3 Life Counter
+
+A tabletop life counter for Magic: The Gathering that runs on a 3.5" ESP32-S3
+touchscreen. It seats one to eight players around a single board, or links up
+to eight boards into one game.
+
+![Four players on one board](docs/images/device.png)
+
+> This is a working prototype and still changing.
+
+## Features
+
+- **1 to 8 players**, with every tile turned to face its player
+- **Commander damage, poison, monarch, initiative** and ten more counters
+- **Dungeons** with a map of each room
+- **Undo and full history** for every change
+- **Turn tracker** with a timer and an optional time alert
+- **Tools:** 3D dice and coins, planar die, calculator, floating mana, and "who goes first?"
+- **Linked boards** over ESP-NOW, with no Wi-Fi network needed
+- **11 themes**, each with its own colors, numbers and sounds
+- **Battery level** with low-battery warnings
+- Games and settings are saved and survive a restart
+
+![Dice, floating mana, calculator, dungeons, history and linked boards](docs/images/features.png)
+
+![All eleven themes](docs/images/themes.png)
+
+See [How to use it](docs/how-to-use.md) for every screen and gesture.
+
+## Hardware
+
+| Part | Details |
+|---|---|
+| Board | [LCDwiki 3.5" ESP32-S3 display](https://www.lcdwiki.com/3.5inch_ESP32-S3_Display) |
+| Chip | ESP32-S3, 16 MB flash, 8 MB PSRAM |
+| Screen | 320x480 IPS with touch (ST77922) |
+| Sound (optional) | Speaker on the board's connector |
+| Power | USB-C, or a Li-Po battery on the board's connector |
+
+Other boards need changes to `lib/board_bsp/` and `src/hal/`.
+
+## Build and flash
+
+1. Install [VS Code](https://code.visualstudio.com/) and the
+   [PlatformIO extension](https://platformio.org/install/ide?install=vscode).
+2. Download or clone this repository and open its folder in VS Code.
+3. Connect the board by USB-C and press **Upload**, or run `pio run -t upload`.
+   The first build downloads about 1 GB of tools.
+
+If the port does not show up, hold **BOOT**, tap **RESET**, release **BOOT**,
+and upload again. Boards that link together should all run the same version.
+
+To work on the code, start with [How the code is organized](docs/code.md).
+
+## License and credit
+
+Copyright (C) 2026 The Blue Portal
+
+The project's own code is licensed under the
+[GNU General Public License v3.0](LICENSE), with an added term that requires
+keeping the credit. If you share this project or a version based on it:
+
+- keep it under the GPL 3.0 and provide the source code
+- say that you changed it
+- keep the credit to The Blue Portal and the link to
+  <https://github.com/cj2tech/esp32s3-life-counter>
+
+The exact wording is in [NOTICE.md](NOTICE.md). Drivers, fonts and icons made by
+others keep their own licenses, listed in
+[THIRD_PARTY.md](THIRD_PARTY.md).
+
+This is unofficial Fan Content permitted under the
+[Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy).
+Not approved/endorsed by Wizards. Portions of the materials used are property of
+Wizards of the Coast. ©Wizards of the Coast LLC.

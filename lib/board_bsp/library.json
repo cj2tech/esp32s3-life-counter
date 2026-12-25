@@ -1,0 +1,6 @@
+{
+  "name": "board_bsp",
+  "version": "0.1.0",
+  "description": "Board support for the LCDwiki 3.5in ESP32-S3 display (ST77922 QSPI + touch, ES8311). Adapted from the vendor demo.",
+  "build": { "libArchive": false }
+}

@@ -1,0 +1,74 @@
+# How to use it
+
+## Life totals
+
+- **Tap** the right half of a tile for +1 or the left half for -1. **Hold** for
+  steps of 5.
+- The **center button** opens the menu. After a change, an orange **undo**
+  button appears near it with a countdown.
+- A player at 0 life, 10 poison, or 21 commander damage from one opponent is
+  out, and a skull replaces the life total. Undo or + brings them back.
+
+## Player panel
+
+Tap a player's **name bar** to open their panel. In both tabs, tap a tile for -1,
+tap its **+** for +1, and hold for steps of 5.
+
+- **Damage:** poison, commander damage from each opponent, and buttons for the
+  monarch and the initiative. When the holder loses life, the board asks who dealt
+  the combat damage and moves the monarch or initiative to that player.
+- **Counters:** rad, energy, experience, tickets, commander tax (steps of 2),
+  storm, clues, food, treasure and speed.
+- **Dungeons:** pick a dungeon, then tap the next room to venture. Taking the
+  initiative also adds a dungeon button next to the player's name.
+
+## Tools
+
+- **Mana:** one shared pool of floating mana. Tap a tile to spend one and its **+**
+  to add one. It is not saved when the board turns off.
+- **Calculator:** work out a number, pick players, then apply it as damage,
+  healing, commander damage or poison.
+- **Dice:** tap a die to roll it. To roll up to 20, set the count and press
+  **Roll**. The D2 is a coin, and there is a planar die for Planechase.
+- **History:** every change, newest first, with undo.
+
+## Settings
+
+- **Game:** who goes first, new game, view, starting life (20, 30, 40 or custom),
+  number of players, turn tracker and rules.
+- **Device:** theme, sound, brightness, battery and factory reset.
+- **Sync:** link boards (see below).
+- **Wi-Fi:** off by default. The board remembers up to five networks. The game does
+  not need it.
+
+### Views
+
+| View | Shows |
+|---|---|
+| Single | One player |
+| Duo | Two players |
+| Trio | Three players |
+| Quad | Four players |
+| All | The whole table |
+
+### Turn tracker
+
+Turn it on in **Settings > Game**. The active player's tile gets a frame and a
+button to pass the turn. Players who are out are skipped. You can add a timer and
+an alert that repeats every 1 to 30 minutes.
+
+## Linking boards
+
+Boards talk to each other directly, so no Wi-Fi network is needed.
+
+1. On one board, open **Settings > Sync** and choose **Host this game**. Pick its
+   players. It shows a two-digit table code.
+2. On the others, choose **Join a game**, tap that code and pick their players.
+3. Press **Start game** on the host.
+
+If the host is lost, choose **Host it here** on another board to keep playing.
+
+## Factory reset
+
+**Settings > Device > Factory Reset** erases the game, history, settings and saved
+Wi-Fi networks. Hold the red button to confirm. It cannot be undone.
