@@ -24,13 +24,20 @@ void setup()
                   g.is_commander() ? "commander" : "20 life", g.history_count());
 
     screen_init(SCREEN_ROTATION);
-    screen_set_brightness(st.brightness);
     bool audio_ok = audio_init();      // after screen_init: shares the I2C bus it creates
     audio_set_volume(st.volume);
     Serial.printf("[boot] audio %s\n", audio_ok ? "ok" : "FAILED");
 
     if (screen_lock(0)) {
         ui_init();
+        // Light on once the title page is drawn and sent, so nothing else shows first:
+        // the first run can only come after drawing, the second leaves time for sending.
+        lv_timer_t *t = lv_timer_create([](lv_timer_t *) {
+            static bool drawn = false;
+            if (drawn) screen_set_brightness(session_settings().brightness);
+            drawn = true;
+        }, 80, nullptr);
+        lv_timer_set_repeat_count(t, 2);
         screen_unlock();
     }
     if (audio_ok && st.sound) audio_boot();   // the theme's start-up jingle

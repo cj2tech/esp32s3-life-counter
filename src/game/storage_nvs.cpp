@@ -2,6 +2,7 @@
 #include "storage.h"
 #include <Arduino.h>
 #include <Preferences.h>
+#include "../hal/screen.h"
 #include <esp_random.h>
 
 static Preferences s_prefs;
@@ -27,7 +28,11 @@ bool storage_save(const char *key, const void *buf, size_t len)
 }
 
 bool storage_erase() { return s_open && s_prefs.clear(); }
-void storage_restart() { ESP.restart(); }
+void storage_restart()
+{
+    screen_black();
+    ESP.restart();
+}
 
 uint32_t storage_random() { return esp_random(); }
 uint32_t storage_millis() { return millis(); }
