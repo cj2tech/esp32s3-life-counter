@@ -1,0 +1,30 @@
+# Copies docs/Wiki to the wiki whenever it changes on main, or by hand:
+# Actions > Wiki > Run workflow. Edit the pages in docs/Wiki: changes made on
+# the wiki itself are overwritten the next time.
+name: Wiki
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [docs/Wiki/**, .github/workflows/wiki.yml]
+permissions:
+  contents: write
+concurrency: wiki
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy the pages
+        run: |
+          git clone "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.wiki.git" "$RUNNER_TEMP/wiki"
+          rsync -a --delete --exclude .git docs/Wiki/ "$RUNNER_TEMP/wiki/"
+          cd "$RUNNER_TEMP/wiki"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing changed"; exit; fi
+          git config user.name "$(git -C "$GITHUB_WORKSPACE" log -1 --format=%an)"
+          git config user.email "$(git -C "$GITHUB_WORKSPACE" log -1 --format=%ae)"
+          git commit -m "$(git -C "$GITHUB_WORKSPACE" log -1 --format=%s)"
+          git push
+        env:
+          GH_TOKEN: ${{ github.token }}

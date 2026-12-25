@@ -1,0 +1,47 @@
+Up to eight boards can play one game together. They talk to each other directly, so no
+Wi-Fi network is needed. A change on one board shows on all of them.
+
+![The Sync tab, the lobby, joining a game, and waiting for the host](images/link-boards.png)
+
+## Start a linked game
+
+1. On **one** board, open **Settings > Sync** and choose **Host this game**. Pick which
+   players sit at it. The board then shows a two-digit table code.
+2. On **each other** board, open **Settings > Sync**, choose **Join a game**, tap that code
+   and pick its players.
+3. On the host, press **Start game**. This resets the life totals and picks who goes first.
+
+The host's game counts, so set the number of players and starting life there first.
+
+### Which players a board shows
+
+| Choice | What it does |
+|---|---|
+| Share players out | Splits the players evenly between the boards |
+| Pick players | This board shows the ones you tap, up to four |
+| No players | Shows the whole table, like a center screen |
+
+You can change this later in **Settings > Sync**.
+
+### Player name
+
+Type a name in **Settings > Sync** to show it on every linked board, for the first player
+on yours.
+
+## During the game
+
+- Undo takes back a change made on **your** board, not someone else's.
+- A board that restarts goes back to its table by itself.
+- To stop, open **Settings > Sync** and choose **Leave table** or **Stop hosting**.
+
+## If the host is gone
+
+The other boards show **Host lost** and keep trying. If the host is off for good, open
+**Settings > Sync** on another board and choose **Host it here**. It keeps the scores, and
+the other boards find it by themselves.
+
+## With Wi-Fi
+
+A board has one radio for both. The table uses the channel of the host's Wi-Fi, so a joined
+board can only stay on Wi-Fi if it uses the same network. Otherwise its Wi-Fi pauses and
+comes back when it leaves the table. The game is not affected.

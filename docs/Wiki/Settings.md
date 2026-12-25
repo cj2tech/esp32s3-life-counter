@@ -1,0 +1,62 @@
+Tap the menu button, then **Settings**. The tabs are along the bottom.
+
+## Game
+
+![The Game tab](images/settings-game.png)
+
+| Setting | What it does |
+|---|---|
+| Who goes first? | Picks a random player |
+| Reset life | Starts over with the same players and rules |
+| New game | Starts over with the choices below |
+| View | How many players this board shows ([views](Playing-a-Game)) |
+| This device is | The player this board belongs to |
+| Starting life total | 20, 30, 40, or any number up to 999 |
+| Players | 1 to 8 |
+| Commander damage | Tracks it. 40 life turns this on; 20 and 30 turn it off |
+| Commander damage also lowers life | On is the official rule |
+| Turns | [Turn tracker, timer and alert](Playing-a-Game) |
+
+Starting life, players and commander damage only count from the next **New game**.
+
+## Device
+
+![The Device tab and the battery warning](images/settings-device.png)
+
+- **Theme**: eleven looks, each with its own colors, numbers and sounds (see below).
+- **Sound**: button sounds and volume.
+- **Brightness**: a darker screen makes the battery last longer.
+- **Undo button shows for**: 3 to 30 seconds.
+- **Battery**: the level. The board warns at 15% and again at 5%.
+- **About**: the version, license and credit.
+
+![All eleven themes](images/themes.png)
+
+## Sync
+
+Links boards into one game. See [[Linking Boards]].
+
+## Wi-Fi
+
+![The Wi-Fi tab](images/wifi.png)
+
+Wi-Fi is only needed for [updates from GitHub](Updating), and it is off by default.
+
+1. Turn it on, tap your network and type its password.
+2. For a hidden network, tap **Other network** and type its name.
+
+The board remembers up to five networks. Tap a saved one to forget it. It uses 2.4 GHz
+Wi-Fi, so it does not see 5 GHz networks. Networks marked **Not supported**, such as work
+or school ones that ask for a user name, do not work.
+
+## Update
+
+Installs a new version. See [[Updating]].
+
+## Factory reset
+
+![The factory reset warning](images/factory-reset.png)
+
+**Settings > Device > Factory Reset** erases the game, history, settings, player name and
+saved Wi-Fi networks. Hold the red button for two seconds to confirm. **It cannot be
+undone.** The firmware version stays the same.
