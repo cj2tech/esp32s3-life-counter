@@ -32,7 +32,9 @@ jobs:
         run: python tools/make_update.py .pio/build/esp32s3/firmware.bin update.txt "$TAG"
       - if: env.TAG
         run: |
-          awk -v v="${TAG#v}" '/^## /{on=($2==v);next} on' CHANGELOG.md > notes.md
+          for kind in Added Changed Removed Fixed; do
+            if grep -q "^$kind: " whats-new.txt; then echo "### $kind"; sed -n "s/^$kind: /- /p" whats-new.txt; fi
+          done > notes.md
           [ -s notes.md ] || cp whats-new.txt notes.md
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md .pio/build/esp32s3/firmware.bin update.txt
         env:

@@ -46,7 +46,8 @@ tools/make_update.py  makes the file boards read to find an update
 ## Publishing an update
 
 1. Raise `APP_VERSION` in `src/version.h` and list the changes in `whats-new.txt`,
-   one per line. Add them to `CHANGELOG.md` too, and move "(latest)" there.
+   one per line, starting with `Added:`, `Changed:`, `Removed:` or `Fixed:`. The
+   releases page groups them by that word.
 2. Push to `main`. GitHub sees the new version number, builds the firmware and
    publishes the release (`.github/workflows/release.yml`). To start it by hand:
    Actions > Release > Run workflow.
