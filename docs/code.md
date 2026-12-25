@@ -1,7 +1,7 @@
 # How the code is organized
 
 PlatformIO, Arduino core 3.2 and LVGL 8.3. The PlatformIO environment is
-`esp32s3`; see the [README](../README.md#build-and-flash) for the build commands.
+`esp32s3`; see the [README](../README.md#build) for the build commands.
 
 ```
 platformio.ini        board, flash and PSRAM settings
