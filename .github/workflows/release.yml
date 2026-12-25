@@ -36,6 +36,11 @@ jobs:
             if grep -q "^$kind: " whats-new.txt; then echo "### $kind"; sed -n "s/^$kind: /- /p" whats-new.txt; fi
           done > notes.md
           [ -s notes.md ] || cp whats-new.txt notes.md
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md .pio/build/esp32s3/firmware.bin update.txt
+          # The tag points to a copy of this upload that GitHub makes and signs
+          # itself, so it shows as Verified without a key stored anywhere. If
+          # that fails, the release still goes out, without the badge.
+          target=$(gh api "repos/$GITHUB_REPOSITORY/git/commits" -f message="$TAG" -f tree="$(git rev-parse "HEAD^{tree}")" -f "parents[]=$GITHUB_SHA" --jq 'select(.verification.verified).sha') || target=
+          if [ -z "$target" ]; then echo "::warning::GitHub did not sign $TAG"; target=$GITHUB_SHA; fi
+          gh release create "$TAG" --target "$target" --title "$TAG" --notes-file notes.md .pio/build/esp32s3/firmware.bin update.txt
         env:
           GH_TOKEN: ${{ github.token }}
