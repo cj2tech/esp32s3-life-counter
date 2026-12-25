@@ -13,7 +13,7 @@
 constexpr int WLAN_SSID_LEN = 33;    // 32 characters + 0
 constexpr int WLAN_PASS_LEN = 65;    // 63 characters (64 for a raw key) + 0
 constexpr int WLAN_MAX_SAVED = 5;    // the oldest makes room for a new one
-constexpr int WLAN_MAX_FOUND = 20;
+constexpr int WLAN_MAX_FOUND = 15;   // the strongest ones; saved networks always stay in the list
 
 enum class WlanStatus : uint8_t {
     Off,          // switched off

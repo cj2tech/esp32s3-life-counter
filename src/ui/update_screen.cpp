@@ -173,6 +173,24 @@ static void build_about()
              &lv_font_montserrat_12, theme::text_dim());
 }
 
+// The code on one line and at the same height in every theme: their digits
+// differ a lot in width, so wide ones get the next smaller size.
+static void code_digits(lv_obj_t *p, const char *code)
+{
+    const lv_font_t *f = theme::num_font(96);
+    int widest = 0;
+    for (char c = '0'; c <= '9'; c++) widest = LV_MAX(widest, lv_font_get_glyph_width(f, c, 0));
+    if (widest * 4 > 292) f = theme::num_font(64);
+    lv_obj_t *box = lv_obj_create(p);
+    theme::plain(box);
+    lv_obj_set_size(box, lv_pct(100), 76);
+    lv_obj_t *l = theme::label(box, code, f, theme::light() ? theme::text() : theme::accent());
+    lv_font_glyph_dsc_t d;
+    int y = 0;
+    if (lv_font_get_glyph_dsc(f, &d, '0', 0)) y = (76 - d.box_h) / 2 - (f->line_height - f->base_line - d.ofs_y - d.box_h);
+    lv_obj_align(l, LV_ALIGN_TOP_MID, 0, y);
+}
+
 static void build_share()
 {
     char buf[160];
@@ -206,8 +224,9 @@ static void build_share()
     default:
         gap(s_body, 6);
         centered(s_body, "Sharing version " APP_VERSION, &lv_font_montserrat_16, theme::text_dim());
-        centered(s_body, share_code(), theme::num_font(96), theme::light() ? theme::text() : theme::accent());
-        gap(s_body, 10);
+        gap(s_body, 0);
+        code_digits(s_body, share_code());
+        gap(s_body, 0);
         snprintf(buf, sizeof buf, "On the other board, open Settings > Update, tap \"Get from another board\", pick \"%s\"\nand type this code.", share_name());
         centered(s_body, buf, &lv_font_montserrat_16, theme::text());
         gap(s_body, 6);

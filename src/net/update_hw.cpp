@@ -397,7 +397,7 @@ bool update_hw_share(const char *ssid, const char *pass, int channel, const char
     return start(Kind::Share, -1);
 }
 
-void update_hw_radio_off() { if (WiFi.getMode() & WIFI_AP) WiFi.mode(WIFI_OFF); }
+void update_hw_radio_off() { if (WiFi.getMode() & WIFI_AP) WiFi.mode(WIFI_STA); }
 
 void        update_hw_stop() { s_stop = true; }
 UpdJob      update_hw_state() { return s_state; }

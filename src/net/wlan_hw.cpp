@@ -37,6 +37,9 @@ bool wlan_hw_radio(uint8_t who, bool on)
     // Linked: always awake, or packets from other boards get lost. Else sleep between packets (battery).
     WiFi.setSleep(users & (WLAN_R_LINK | WLAN_R_UPDATE) ? WIFI_PS_NONE : WIFI_PS_MIN_MODEM);
     if (!users && before) WiFi.mode(WIFI_OFF);
+    if (who == WLAN_R_UPDATE && on && !(before & who))
+        Serial.printf("[update] has the radio, %u KB of internal memory free, %u in one piece, stack %u\n", (unsigned)(ESP.getFreeHeap() / 1024),
+                      (unsigned)(ESP.getMaxAllocHeap() / 1024), (unsigned)uxTaskGetStackHighWaterMark(nullptr));
     return true;
 }
 
@@ -46,7 +49,7 @@ bool wlan_hw_begin()
     WiFi.setMinSecurity(WIFI_AUTH_WPA_PSK);
     s_ip = false;
     s_reason = 0;
-    Serial.println("[wifi] on");
+    Serial.printf("[wifi] on, %u KB of internal memory free\n", (unsigned)(ESP.getFreeHeap() / 1024));
     return true;
 }
 

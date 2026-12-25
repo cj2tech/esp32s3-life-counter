@@ -200,8 +200,11 @@ static void add_found(const WlanNet &n)
         if (a != b ? b : n.rssi <= s_found[i].rssi) return;
         for (; i + 1 < s_found_n; i++) s_found[i] = s_found[i + 1];
     } else {
-        if (s_found_n == WLAN_MAX_FOUND) {
-            if (n.rssi <= s_found[--i].rssi) return;
+        if (s_found_n == WLAN_MAX_FOUND) {   // full: the weakest one that isn't saved goes
+            static_assert(WLAN_MAX_FOUND > WLAN_MAX_SAVED, "a full list must have one that isn't saved");
+            while (saved_index(s_found[--i].ssid) >= 0) {}
+            if (saved_index(n.ssid) < 0 && n.rssi <= s_found[i].rssi) return;
+            for (; i + 1 < s_found_n; i++) s_found[i] = s_found[i + 1];
         } else s_found_n++;
     }
     for (; i > 0 && s_found[i - 1].rssi < n.rssi; i--) s_found[i] = s_found[i - 1];

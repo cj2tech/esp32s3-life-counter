@@ -3,3 +3,4 @@ Update from another board, no Wi-Fi network needed
 New About page in Settings > Device
 New look for the counters
 Folder tabs in the menu and smoother scrolling
+Fixed a crash when Wi-Fi was on

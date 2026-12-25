@@ -111,9 +111,12 @@ static bool read_info(const char *p)
 
 // ---------------------------------------------------------------- the radio
 
+// The radio stays on during both changes: starting it anew needs a big piece of
+// the internal memory, which may not be free in one piece any more.
 static void take_radio()
 {
     if (s_radio) return;
+    wlan_hw_radio(WLAN_R_UPDATE, true);
     link_pause(true);
     wlan_pause(true);
     s_radio = true;
@@ -130,10 +133,11 @@ static void give_radio()
     if (!s_radio) return;
     stop_scan();
     wlan_hw_disconnect();
-    wlan_hw_radio(WLAN_R_UPDATE, false);
     s_radio = false;
     wlan_pause(false);
     link_pause(false);
+    wlan_tick();                           // Wi-Fi takes the radio back, if it is on
+    wlan_hw_radio(WLAN_R_UPDATE, false);
 }
 
 // ---------------------------------------------------------------- boards sharing
@@ -286,6 +290,8 @@ void update_tick()
         return;
     }
     if (j == UpdJob::Working) return;      // a dropped one is still ending
+    // Here and not in the button's callback: changing the radio needs a lot of stack.
+    if (s_search || s_want == Want::Share) take_radio();
     if (s_want != Want::None) { begin_job(); return; }
     if (s_search) { if (s_status != UpdateStatus::WrongCode) peers_tick(); return; }
     if (s_radio && s_share == ShareStatus::Off) { update_hw_radio_off(); give_radio(); }
@@ -376,7 +382,6 @@ bool update_none_published() { return s_none; }
 void share_start()
 {
     if (s_want != Want::None || installing()) return;
-    take_radio();
     snprintf(s_code, sizeof s_code, "%04u", (unsigned)(storage_random() % 10000));
     const char *n = session_settings().board_name;
     if (n[0]) snprintf(s_name, sizeof s_name, "%s", n);
@@ -405,7 +410,7 @@ void peers_search(bool on)
     if (on == s_search || (on && installing())) return;
     s_search = on;
     s_peers_n = 0;
-    if (on) { take_radio(); s_scan_at = now(); }
+    if (on) s_scan_at = now();
     else stop_scan();
 }
 
