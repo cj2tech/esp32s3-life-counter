@@ -152,6 +152,7 @@ lv_disp_t *screen_init(int)
     lv_indev_drv_register(&touch);
     return d;
 }
+void screen_touch_init() {}   // screen_init has done it
 bool screen_lock(uint32_t) { s_lvgl.lock(); return true; }
 void screen_unlock() { s_lvgl.unlock(); }
 void screen_set_brightness(int percent) { s_brightness = percent; }

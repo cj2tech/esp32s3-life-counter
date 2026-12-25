@@ -4,6 +4,7 @@
 #include <lvgl.h>
 
 void ui_init();                        // builds the game screen from the saved session
+void ui_touch_ready();                 // once, when the touch panel has been started
 void ui_rebuild();                     // after player count / view mode changes
 void ui_refresh_player(int player);    // after any change to one player
 void ui_refresh_all();

@@ -96,6 +96,14 @@ i2c_master_bus_handle_t bsp_i2c_get_bus(void);
 lv_disp_t *bsp_display_start_with_config(const bsp_display_cfg_t *cfg);
 
 /**
+ * @brief Start the touch panel, after bsp_display_start_with_config().
+ *
+ * Separate, because its reset takes a while: the first picture can show meanwhile.
+ * Do not hold the display lock.
+ */
+lv_indev_t *bsp_display_start_touch(const bsp_display_cfg_t *cfg);
+
+/**
  * @brief Get pointer to input device (touch, buttons, ...)
  *
  * @note The LVGL input device is initialized in bsp_display_start() function.

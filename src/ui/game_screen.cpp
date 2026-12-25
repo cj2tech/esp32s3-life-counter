@@ -1853,13 +1853,16 @@ void ui_apply_theme()
     scanlines_update();
 }
 
-void ui_init()
+void ui_touch_ready()
 {
-    ui_apply_theme();
-
     // Slower hold-repeat than LVGL's default so +/-5 steps are easy to stop.
     for (lv_indev_t *in = lv_indev_get_next(nullptr); in; in = lv_indev_get_next(in))
         in->driver->long_press_repeat_time = REPEAT_MS;
+}
+
+void ui_init()
+{
+    ui_apply_theme();
     ui_rebuild();
     if (!s_timer) s_timer = lv_timer_create(tick_cb, 100, nullptr);   // also drives the undo ring
     ui_link_init();

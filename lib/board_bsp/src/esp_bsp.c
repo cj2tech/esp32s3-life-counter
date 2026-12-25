@@ -547,7 +547,10 @@ static lv_indev_t *bsp_display_indev_init(const bsp_display_cfg_t *config, lv_di
         .touch_wait_cb = bsp_touch_sync_cb,
     };
 
-    return lvgl_port_add_touch(&touch_cfg);
+    lvgl_port_lock(0);
+    lv_indev_t *indev = lvgl_port_add_touch(&touch_cfg);
+    lvgl_port_unlock();
+    return indev;
 }
 
 lv_disp_t *bsp_display_start_with_config(const bsp_display_cfg_t *cfg)
@@ -556,11 +559,20 @@ lv_disp_t *bsp_display_start_with_config(const bsp_display_cfg_t *cfg)
 
     BSP_ERROR_CHECK_RETURN_NULL(bsp_display_brightness_init());
 
-    BSP_NULL_CHECK(disp = bsp_display_lcd_init(cfg), NULL);
-
-    BSP_NULL_CHECK(disp_indev = bsp_display_indev_init(cfg, disp), NULL);
+    /* The LVGL task is running already: keep it out while the display is added */
+    lvgl_port_lock(0);
+    disp = bsp_display_lcd_init(cfg);
+    lvgl_port_unlock();
+    BSP_NULL_CHECK(disp, NULL);
 
     return disp;
+}
+
+lv_indev_t *bsp_display_start_touch(const bsp_display_cfg_t *cfg)
+{
+    BSP_NULL_CHECK(disp_indev = bsp_display_indev_init(cfg, disp), NULL);
+
+    return disp_indev;
 }
 
 lv_indev_t *bsp_display_get_input_dev(void)
