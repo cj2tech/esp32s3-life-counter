@@ -1,3 +1,2 @@
-Added: title page when the board starts, with Resume, Start 20 Life, Start 40 Life, Sync Play and Settings
-Added: "Return to Title" in Settings > Device
-Changed: the theme picker is now above About in Settings > Device
+Fixed: the old picture and a white screen no longer show before the title page when the board starts
+Changed: the board starts faster
