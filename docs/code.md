@@ -32,8 +32,8 @@ tools/make_update.py  makes the file boards read to find an update
 - LVGL runs in its own task. From `loop()` or another task, wrap LVGL calls in
   `screen_lock()` and `screen_unlock()`. LVGL timers and event callbacks are
   already locked.
-- Touch and the audio chip share one I2C bus, which `screen_init()` creates. Call
-  it before `audio_init()`.
+- Touch and the audio chip share one I2C bus; whichever starts first creates it.
+  `setup()` draws the first page before starting them, so it shows sooner.
 - Turned tiles are drawn once to an image and then rotated (`rot_view.cpp`),
   because LVGL's own rotation is too slow here.
 - Use `touch_guard()` and `touch_slider()` on new controls so scrolling does not
