@@ -56,8 +56,8 @@ tap its **+** for +1, and hold for steps of 5.
 
 ## Settings
 
-- **Game:** who goes first, reset life, new game, view, change seating, starting life,
-  number of players, turn tracker and rules.
+- **Game:** who goes first, reset life, new game, end game, view, change seating,
+  starting life, number of players, turn tracker and rules.
 - **Device:** return to the title page, sound, brightness, undo time, battery, theme,
   About and factory reset.
 - **Sync:** link boards (see below).
@@ -70,30 +70,37 @@ tap its **+** for +1, and hold for steps of 5.
 | View | Shows |
 |---|---|
 | Single | One player |
-| Focus | One player, with the other players' life totals above |
 | Duo | Two players |
+| Focus | One player, with the other players' life totals above |
 | Trio | Three players |
 | Quad | Four players |
 | All | The whole table |
 
 ### Turn tracker
 
-Turn it on in **Settings > Game**. The active player's tile gets a frame and a
-button to pass the turn. Players who are out are skipped. You can add a timer and
-an alert that repeats every 1 to 30 minutes.
+Turn it on in **Settings > Game**. The active player's tile gets a frame, and
+**Pass turn** ends the turn. With up to four players it is in a bar with the turn number,
+and in seatings with an empty spot it is in that spot. Otherwise it is on the active
+player's tile. Players who are out are skipped. You can add a timer and an alert that
+repeats every 1 to 30 minutes.
 
 ## Linking boards
 
 Boards talk to each other directly, so no Wi-Fi network is needed.
 
 1. On one board, tap **Sync Play** on the title page or open **Settings > Sync**,
-   and choose **Host this game**. Pick its players. It shows a two-digit table code.
+   and choose **Host new game**. Pick the number of players, the starting life and its
+   players. It shows a two-digit table code. **Host this game** links boards to the game
+   that is on and keeps the scores.
 2. On the others, choose **Join a game**, tap that code and pick their players.
    **Focus mode** shows one player, with the others' life totals above. **Pick players**
    also asks how they sit around that board.
 3. Press **Start game** on the host.
 
 **Who goes first?** plays on every linked board at once, whichever board starts it.
+
+**End game** in **Settings > Game** ends the game on every board when the host taps it. On
+another board, only that board leaves.
 
 If the host is lost, choose **Host it here** on another board to keep playing.
 

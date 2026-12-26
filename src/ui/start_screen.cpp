@@ -19,6 +19,7 @@ static bool      s_whole;                           // the new game shows everyo
 static enum { SHOW_ALL, SHOW_FOCUS, SHOW_SINGLE } s_show;   // picked for the new game
 
 static void    (*s_link_done)();                  // picking for a linked board: go on here
+static void    (*s_host_done)();                  // a new game to host: go on here after its life total
 static uint8_t   s_colors[MAX_PLAYERS];             // the players' colors, by player
 
 static void show_players();
@@ -108,6 +109,7 @@ static void start_game()
     ui_start_close();
     ui_menu_close();
     ui_title_close();
+    if (link_status() == LinkStatus::Hosting && !link_started()) link_lobby_start();   // boards in the lobby come along
     if (s_whole) {   // not linked: the view picked, All with one player
         Settings &st = session_settings();
         st.view = (uint8_t)(s_show == SHOW_ALL ? ViewMode::Table : ViewMode::Single);
@@ -295,6 +297,14 @@ static void show_view()
 {
     uint8_t shown[MAX_PLAYERS];
     s_show = SHOW_ALL;
+    if (s_host_done) {   // each board picks its players next, then the host starts it
+        void (*done)() = s_host_done;
+        ui_start_close();
+        session_new_game(s_commander ? Format::Commander : Format::Standard, s_players, s_life);
+        ui_rebuild();
+        done();
+        return;
+    }
     if (s_players < 2 || link_view_players(s_players, shown)) { show_seats(); return; }
     s_whole = true;
     view_page();
@@ -366,6 +376,7 @@ static void seats_page()
 void ui_start_link(const uint8_t *who, const uint8_t *colors, int count, int players, void (*done)())
 {
     s_link_done = done;
+    s_host_done = nullptr;
     s_players = players;
     s_tiles = count;
     for (int i = 0; i < count; i++) s_shown[i] = who[i];
@@ -376,16 +387,22 @@ void ui_start_link(const uint8_t *who, const uint8_t *colors, int count, int pla
 
 void ui_start_new(int life, bool commander)
 {
-    s_link_done = nullptr;
+    s_link_done = s_host_done = nullptr;
     s_life = life;
     s_commander = commander;
     s_from_players = true;
     show_players();
 }
 
+void ui_start_host(int life, bool commander, void (*done)())
+{
+    ui_start_new(life, commander);
+    s_host_done = done;
+}
+
 void ui_start_players(int players, int life, bool commander)
 {
-    s_link_done = nullptr;
+    s_link_done = s_host_done = nullptr;
     s_players = players;
     s_life = life;
     s_commander = commander;
@@ -395,7 +412,7 @@ void ui_start_players(int players, int life, bool commander)
 
 void ui_seating_open()
 {
-    s_link_done = nullptr;
+    s_link_done = s_host_done = nullptr;
     s_players = 0;
     s_from_players = false;
     show_seats();

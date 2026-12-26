@@ -26,14 +26,14 @@ static int16_t   s_pending_life;
 static const int16_t LIFE_CHOICES[3] = {20, 30, 40};
 
 static const char *const PLAYER_MAP[] = {"1", "2", "3", "4", "\n", "5", "6", "7", "8", ""};
-static const char *const VIEW_MAP[] = {"Single", "Focus", "Duo", "\n", "Trio", "Quad", "All", ""};
-static const uint8_t VIEW_OF_BTN[6] = {(uint8_t)ViewMode::Single, (uint8_t)ViewMode::Single, (uint8_t)ViewMode::Double, (uint8_t)ViewMode::Trio,
+static const char *const VIEW_MAP[] = {"Single", "Duo", "Focus", "\n", "Trio", "Quad", "All", ""};
+static const uint8_t VIEW_OF_BTN[6] = {(uint8_t)ViewMode::Single, (uint8_t)ViewMode::Double, (uint8_t)ViewMode::Single, (uint8_t)ViewMode::Trio,
                                        (uint8_t)ViewMode::Quad, (uint8_t)ViewMode::Table};
-static constexpr int VIEW_FOCUS = 1;   // the Single view with Settings::focus on
+static constexpr int VIEW_FOCUS = 2;   // the Single view with Settings::focus on
 static int btn_of_view(const Settings &st)
 {
     if (st.view == (uint8_t)ViewMode::Single) return st.focus ? VIEW_FOCUS : 0;
-    for (int i = 2; i < 6; i++) if (VIEW_OF_BTN[i] == st.view) return i;
+    for (int i = 1; i < 6; i++) if (VIEW_OF_BTN[i] == st.view) return i;
     return 5;
 }
 
@@ -287,6 +287,7 @@ static void confirm_cb(lv_event_t *e)
     if (!yes) return;
     if (what == 0) { ui_start_new(s_pending_life, s_pending_format); return; }
     if (what == 2) { ui_start_players(s_pending_players, s_pending_life, s_pending_format); return; }
+    if (what == 3) { ui_end_game(); return; }
     session_restart();
     ui_menu_close();
     ui_title_close();
@@ -335,6 +336,13 @@ static void seating_cb(lv_event_t *)
 
 static void restart_cb(lv_event_t *) { ask("Reset totals?", "Same players and format, back to starting life.", 1); }
 
+static void end_cb(lv_event_t *)
+{
+    ui_sound_click();
+    ask("End game?", link_status() == LinkStatus::Hosting && link_boards() > 1 ? "The game ends on every linked board."
+                     : link_is_client() ? "This board leaves the table. The others keep playing." : "The current game is lost.", 3);
+}
+
 static void refresh_view_rows()
 {
     const Settings &st = session_settings();
@@ -354,7 +362,7 @@ static void view_cb(lv_event_t *e)
     uint16_t b = lv_btnmatrix_get_selected_btn(m);
     if (b >= 6) return;
     session_settings().view = VIEW_OF_BTN[b];
-    if (b <= VIEW_FOCUS) session_settings().focus = b == VIEW_FOCUS;
+    if (VIEW_OF_BTN[b] == (uint8_t)ViewMode::Single) session_settings().focus = b == VIEW_FOCUS;
     session_settings_changed();
     ui_rebuild();
     refresh_view_rows();
@@ -398,6 +406,8 @@ static lv_obj_t *switch_row(lv_obj_t *tab, const char *text, bool on, lv_event_c
 static void build_turn_rows(lv_obj_t *tab);
 static void cmd_life_cb(lv_event_t *e);
 
+static lv_color_t reset_red() { return lv_color_hex(0x9B1C1C); }
+
 static void build_game_tab(lv_obj_t *tab)
 {
     const Game &g = session_game();
@@ -416,6 +426,9 @@ static void build_game_tab(lv_obj_t *tab)
     lv_obj_set_flex_grow(rl, 1);
     lv_obj_set_flex_grow(ng, 1);
     theme::set_fill(ng, theme::accent());
+    lv_obj_t *eg = theme::button(tab, "End game", lv_pct(100), 48, end_cb, nullptr);
+    theme::set_fill(eg, reset_red());
+    lv_obj_set_style_text_color(lv_obj_get_child(eg, 0), lv_color_white(), 0);
 
     lv_obj_t *page = tab;
     tab = section(page, "VIEW");
@@ -647,8 +660,6 @@ static void theme_cb(lv_event_t *e)
 static constexpr int RESET_HOLD_MS = 2000;
 static lv_obj_t *s_reset, *s_reset_bar;
 static bool s_reset_done;
-
-static lv_color_t reset_red() { return lv_color_hex(0x9B1C1C); }
 
 static void reset_run_cb(lv_timer_t *) { session_factory_reset(); }   // restarts the board
 

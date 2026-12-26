@@ -6,13 +6,13 @@ Wi-Fi network is needed. A change on one board shows on all of them.
 ## Start a linked game
 
 1. On **one** board, tap **Sync Play** on the title page or open **Settings > Sync**, and
-   choose **Host this game**. Pick which players sit at it. The board then shows a two-digit
-   table code.
+   choose **Host new game**. Pick the number of players, the starting life and which players
+   sit at it. The board then shows a two-digit table code.
 2. On **each other** board, do the same but choose **Join a game**. Tap that code and pick
    its players.
-3. On the host, press **Start game**. This resets the life totals and picks who goes first.
+3. On the host, press **Start game**. Every board starts the game and picks who goes first.
 
-The host's game counts, so set the number of players and starting life there first.
+To link boards in the middle of a game, choose **Host this game** instead. It keeps the scores.
 
 ### Which players a board shows
 
@@ -35,6 +35,9 @@ on yours.
 - **Who goes first?** plays on every board at once, whichever board starts it.
 - Undo takes back a change made on **your** board, not someone else's.
 - A board that restarts links to its table by itself. Tap **Resume** to go back to the game.
+- To play again with the same boards, tap **New game** in **Settings > Sync** on the host.
+- **End game** in **Settings > Game** ends the game on every board when the host taps it. On
+  another board, only that board leaves.
 - To stop, open **Settings > Sync** and choose **Leave table** or **Stop hosting**.
 
 ## If the host is gone

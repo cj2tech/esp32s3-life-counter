@@ -37,6 +37,7 @@ void ui_mana_close();
 // image (rot_view.cpp): after changing anything inside it, call ui_rot_dirty().
 lv_obj_t *ui_rotated_box(lv_obj_t *parent, int x, int y, int w, int h, int rot_deg);
 void ui_rot_dirty(lv_obj_t *obj_inside);   // re-draws just that object's area
+void ui_rot_turn(lv_obj_t *obj_inside, int rot_deg);   // a view made with 180: turns it to 0 or 180
 void ui_rot_only(lv_obj_t *obj_inside);    // only re-draw this view (others are covered); nullptr = all
 void ui_rebuild_async();               // ui_rebuild() after the current event finishes
 // "Who goes first" on the game screen, and on every linked board
@@ -81,10 +82,13 @@ void ui_title_close();
 void ui_title_refresh();               // after a theme change; no-op if closed
 void ui_title_update();                // linked boards changed the game: game details on Resume
 bool ui_title_is_open();
+bool ui_game_in_progress();            // something to resume or lose
+void ui_end_game();                    // clears the game, leaves the table (a host ends it for everyone), title page
 
 // Starting a game (start_screen.cpp): how many players, starting life, who sits where, then who goes first
 void ui_start_new(int life, bool commander);
 void ui_start_players(int players, int life, bool commander);   // straight to who sits where
+void ui_start_host(int life, bool commander, void (*done)());   // players and life of a game to host, then done()
 void ui_seating_open();                // only change the seating
 // Players picked for this linked board (in tile order): their seating, or Focus/Single for one of `players`.
 void ui_start_link(const uint8_t *who, const uint8_t *colors, int count, int players, void (*done)());

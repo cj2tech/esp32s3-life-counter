@@ -62,6 +62,27 @@ void mark_all(RotView &v)
     v.dirty = true;
 }
 
+// The root gets the piece of the parent's background that is behind it, so the
+// rounded corners don't show. Backgrounds are plain or fade from top to bottom.
+void paint_root(RotView &v)
+{
+    lv_obj_t *p = lv_obj_get_parent(v.img);
+    const lv_color_t a = lv_obj_get_style_bg_color(p, 0), b = lv_obj_get_style_bg_grad_color(p, 0);
+    const bool fade = lv_obj_get_style_bg_grad_dir(p, 0) == LV_GRAD_DIR_VER;
+    lv_obj_set_style_bg_color(v.root, a, 0);
+    lv_obj_set_style_bg_grad_dir(v.root, LV_GRAD_DIR_NONE, 0);
+    if (!fade) return;
+    lv_obj_update_layout(p);
+    const int h = lv_obj_get_height(p), y = v.img->coords.y1 - p->coords.y1;
+    if (h <= 0) return;
+    auto at = [&](int yy) { return lv_color_mix(b, a, (uint8_t)LV_CLAMP(0, yy * 255 / h, 255)); };
+    const lv_color_t top = at(y), bottom = at(y + v.dsc.header.h);
+    const bool back = v.rot >= 180;          // the card's start is at the lower end of the screen
+    lv_obj_set_style_bg_color(v.root, back ? bottom : top, 0);
+    lv_obj_set_style_bg_grad_color(v.root, back ? top : bottom, 0);
+    lv_obj_set_style_bg_grad_dir(v.root, v.rot % 180 ? LV_GRAD_DIR_HOR : LV_GRAD_DIR_VER, 0);
+}
+
 // Re-renders only v.area of the upright content into up_buf (like
 // lv_snapshot, but keeping the rest of the buffer), rotates just that
 // rectangle into the image and invalidates only that part of the screen.
@@ -103,7 +124,7 @@ void render_area(RotView &v, const lv_area_t &want)
     const lv_color_t *src = (const lv_color_t *)v.up_buf;
     lv_color_t *dst = (lv_color_t *)v.rot_buf;
     int cw = v.cw, ch = v.ch;
-    int iw = (v.rot == 180) ? cw : ch;           // image width
+    int iw = (v.rot % 180 == 0) ? cw : ch;           // image width
     lv_area_t out;
     for (int y = rel.y1; y <= rel.y2; y++) {
         const lv_color_t *s = src + y * cw;
@@ -112,6 +133,7 @@ void render_area(RotView &v, const lv_area_t &want)
             switch (v.rot) {
             case 90:  X = ch - 1 - y; Y = x; break;
             case 270: X = y; Y = cw - 1 - x; break;
+            case 0:   X = x; Y = y; break;
             default:  X = cw - 1 - x; Y = ch - 1 - y; break;
             }
             dst[Y * iw + X] = s[x];
@@ -119,6 +141,7 @@ void render_area(RotView &v, const lv_area_t &want)
     }
     switch (v.rot) {
     case 90:  out = {(lv_coord_t)(ch - 1 - rel.y2), rel.x1, (lv_coord_t)(ch - 1 - rel.y1), rel.x2}; break;
+    case 0:   out = rel; break;
     case 270: out = {rel.y1, (lv_coord_t)(cw - 1 - rel.x2), rel.y2, (lv_coord_t)(cw - 1 - rel.x1)}; break;
     default:  out = {(lv_coord_t)(cw - 1 - rel.x2), (lv_coord_t)(ch - 1 - rel.y2), (lv_coord_t)(cw - 1 - rel.x1), (lv_coord_t)(ch - 1 - rel.y1)}; break;
     }
@@ -150,6 +173,7 @@ lv_point_t to_upright(const RotView &v, lv_point_t p)
     switch (v.rot) {
     case 90:  u = Y; w = v.ch - 1 - X; break;
     case 270: u = v.cw - 1 - Y; w = X; break;
+    case 0:   u = X; w = Y; break;
     default:  u = v.cw - 1 - X; w = v.ch - 1 - Y; break;
     }
     lv_area_t r;
@@ -185,7 +209,7 @@ void set_pressed(RotView &v, lv_obj_t *obj)
         ui_rot_dirty(v.pressed);
     }
     v.pressed = obj;
-    if (obj && lv_obj_check_type(obj, &lv_btn_class)) {
+    if (obj && (lv_obj_check_type(obj, &lv_btn_class) || lv_obj_has_flag(obj, LV_OBJ_FLAG_USER_1))) {
         lv_obj_add_state(obj, LV_STATE_PRESSED);
         ui_rot_dirty(obj);
     }
@@ -270,7 +294,6 @@ lv_obj_t *ui_rotated_box(lv_obj_t *parent, int x, int y, int w, int h, int rot)
     theme::plain(v->root);
     lv_obj_set_size(v->root, cw, ch);
     lv_obj_set_pos(v->root, 0, 0);
-    lv_obj_set_style_bg_color(v->root, lv_obj_get_style_bg_color(parent, 0), 0);
     lv_obj_set_style_bg_opa(v->root, LV_OPA_COVER, 0);
     lv_obj_t *card = lv_obj_create(v->root);
     theme::plain(card);
@@ -291,6 +314,7 @@ lv_obj_t *ui_rotated_box(lv_obj_t *parent, int x, int y, int w, int h, int rot)
     lv_obj_clear_flag(v->img, LV_OBJ_FLAG_GESTURE_BUBBLE);
     lv_img_set_src(v->img, &v->dsc);
     lv_obj_add_event_cb(v->img, img_event, LV_EVENT_ALL, v);
+    paint_root(*v);
 
     mark_all(*v);
     for (RotView *&slot : s_views)
@@ -307,6 +331,20 @@ void ui_rot_dirty(lv_obj_t *obj)
     for (lv_obj_t *o = obj; o; o = lv_obj_get_parent(o))
         for (RotView *v : s_views)
             if (v && v->root == o) { mark(*v, a); return; }
+}
+
+void ui_rot_turn(lv_obj_t *obj_inside, int rot)
+{
+    for (lv_obj_t *o = obj_inside; o; o = lv_obj_get_parent(o))
+        for (RotView *v : s_views)
+            if (v && v->root == o) {
+                if (v->rot % 180 || rot % 180 || v->rot == rot) return;   // the same size either way
+                set_pressed(*v, nullptr);
+                v->rot = (int16_t)rot;
+                paint_root(*v);
+                mark_all(*v);
+                return;
+            }
 }
 
 void ui_rot_only(lv_obj_t *obj_inside)

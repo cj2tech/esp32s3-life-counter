@@ -20,6 +20,7 @@ static uint8_t   s_pick_code;          // game picked on the Join page
 static uint8_t   s_pick_mask;          // "pick this board's players" selection
 enum Pick : uint8_t { PK_MENU, PK_FOCUS, PK_LIST };
 static Pick      s_pick;               // PG_SEAT step: the choices, the one player for Focus mode, or up to four players
+static bool      s_keep;               // hosting the game that was on: Start game keeps its scores
 static lv_obj_t *s_chip;
 static lv_obj_t *s_chip2;            // right half of the chip, the other side of the menu button
 static uint32_t  s_chip_full_until;
@@ -139,6 +140,8 @@ static lv_obj_t *big_btn(lv_obj_t *p, const char *icon, const char *title, const
     lv_label_set_long_mode(l, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(l, lv_pct(100));
     lv_obj_set_style_text_opa(l, LV_OPA_80, 0);
+    lv_obj_update_layout(b);
+    if (lv_obj_get_height(b) <= h) lv_obj_set_height(b, h);   // a fixed height centers short text; it stays at the top otherwise
     return b;
 }
 
@@ -237,7 +240,47 @@ static void code_card(lv_obj_t *p, const char *line1, const char *line2)
 
 // ---------------------------------------------------------------- pages
 
-static void host_cb(lv_event_t *) { ui_sound_up(); link_host_start(); s_pick_mask = 0; s_pick = PK_MENU; show(PG_SEAT); }
+static void host(bool keep)
+{
+    ui_sound_up();
+    s_keep = keep;
+    link_host_start();
+    s_pick_mask = 0;
+    s_pick = PK_MENU;
+    show(PG_SEAT);
+}
+static void host_cb(lv_event_t *) { host(true); }
+
+// Host new game: players and life total first, then like hosting the game that is on.
+static void host_new() { ui_start_host(session_game().state().start_life, session_game().is_commander(), [] { host(false); }); }
+static void host_new_ask_cb(lv_event_t *e)
+{
+    lv_obj_t *m = lv_event_get_current_target(e);
+    bool yes = lv_msgbox_get_active_btn(m) == 0;
+    lv_msgbox_close(m);
+    if (yes) host_new();
+}
+static void host_new_cb(lv_event_t *)
+{
+    ui_sound_click();
+    if (ui_game_in_progress()) ui_ask("Host new game?", "The current game is lost.", host_new_ask_cb, nullptr);
+    else host_new();
+}
+
+// Hosting already: the same boards play another game.
+static void again_ask_cb(lv_event_t *e)
+{
+    lv_obj_t *m = lv_event_get_current_target(e);
+    bool yes = lv_msgbox_get_active_btn(m) == 0;
+    lv_msgbox_close(m);
+    if (yes) ui_start_new(session_game().state().start_life, session_game().is_commander());
+}
+static void again_cb(lv_event_t *)
+{
+    ui_sound_click();
+    ui_ask("Start new game?", "The current game is lost on every linked board.", again_ask_cb, nullptr);
+}
+
 static void my_players_cb(lv_event_t *) { ui_sound_click(); s_pick_mask = 0; s_pick = PK_MENU; show(PG_SEAT); }
 static void join_cb(lv_event_t *) { ui_sound_click(); link_search_start(); show(PG_JOIN); }
 static void done_cb(lv_event_t *) { ui_sound_click(); ui_link_close(); ui_menu_close(); }
@@ -293,10 +336,11 @@ static void build_start()
              &lv_font_montserrat_16, theme::text_dim());
         return;
     }
-    text(b, "Play one game on up to 8 boards. One board hosts the game, the others join it. "
-            "No Wi-Fi network needed.", &lv_font_montserrat_16, theme::text());
-    big_btn(b, LV_SYMBOL_REFRESH, "Host this game", "Other boards join the game on this board", 92, true, host_cb);
-    big_btn(b, LV_SYMBOL_DOWNLOAD, "Join a game", "Find a board nearby that is hosting", 92, false, join_cb);
+    text(b, "One game on up to 8 boards.\nNo Wi-Fi network needed.", &lv_font_montserrat_16, theme::text());
+    big_btn(b, LV_SYMBOL_PLUS, "Host new game", "Pick players and life first", 72, true, host_new_cb);
+    if (ui_game_in_progress())
+        big_btn(b, LV_SYMBOL_REFRESH, "Host this game", "Others join it as it is now", 72, false, host_cb);
+    big_btn(b, LV_SYMBOL_DOWNLOAD, "Join a game", "Find a board that is hosting", 72, false, join_cb);
     section(b, "STATUS");
     text(b, "Not linked", &lv_font_montserrat_18, theme::text_dim());
 }
@@ -374,6 +418,8 @@ static void build_host()
     if (!link_started()) {
         lv_obj_t *sb = theme::button(b, "Lobby: start the game", lv_pct(100), 48, lobby_cb, nullptr);
         theme::set_fill(sb, theme::accent());
+    } else {
+        theme::set_fill(wide_btn(b, "New game", again_cb), theme::accent());
     }
     wide_btn(b, "Change this board's players", my_players_cb);
     two_buttons(b, "Stop hosting", stop_cb, "Done", done_cb);
@@ -406,7 +452,7 @@ static void build_join()
     lv_obj_t *l = theme::label(r, "Looking for games nearby...", &lv_font_montserrat_16, theme::text());
     lv_obj_align(l, LV_ALIGN_LEFT_MID, 44, 0);
     if (!link_found_count()) {
-        text(b, "On the other board, open Settings > Sync and tap Host this game.", &lv_font_montserrat_14, theme::text_dim());
+        text(b, "On the other board, open Settings > Sync and host a game.", &lv_font_montserrat_14, theme::text_dim());
         return;
     }
     section(b, "GAMES FOUND");
@@ -658,7 +704,7 @@ static void start_cb(lv_event_t *)
     ui_menu_close();
     ui_title_close();
     ui_sound_up();
-    if (first) {   // a fresh start for everyone, then who goes first
+    if (first && !s_keep) {   // a fresh start for everyone, then who goes first
         session_restart();
         ui_refresh_all();
         if (session_game().num_players() > 1) ui_pick_first_player();
@@ -680,7 +726,7 @@ static void build_lobby()
     bool first = !link_started();
     lv_obj_t *st = theme::button(b, "Start game", lv_pct(100), 52, start_cb, nullptr);
     theme::set_fill(st, theme::accent());
-    if (first) text(b, "Start game resets life totals on every board, then picks who goes first.",
+    if (first) text(b, s_keep ? "The game goes on with the scores it has." : "Every board starts the new game, then picks who goes first.",
                     &lv_font_montserrat_14, theme::text_dim());
 }
 
@@ -1067,6 +1113,7 @@ static void link_timer_cb(lv_timer_t *)
 {
     link_tick();
     uint8_t ev = link_take_events();
+    if (ev & LINK_EV_ENDED) { ui_end_game(); return; }
     bool pick = ev & LINK_EV_PICK;   // last, on top of what the rest changes
     if (ev & LINK_EV_REBUILD) {
         ui_player_panel_close();
@@ -1090,7 +1137,7 @@ static void link_timer_cb(lv_timer_t *)
                    (s_page == PG_LOBBY && (ev & (LINK_EV_STATUS | LINK_EV_STATE))) ||
                    (s_page == PG_WAIT && (ev & LINK_EV_STATUS)) ||
                    (s_page == PG_JOIN && (ev & LINK_EV_FOUND)) ||
-                   (s_page == PG_SEAT && !ui_start_is_open() && (ev & LINK_EV_FOUND)) ||
+                   (s_page == PG_SEAT && !ui_start_is_open() && (ev & (LINK_EV_FOUND | LINK_EV_STATUS))) ||
                    (s_page == PG_JOINED && (ev & LINK_EV_STATUS))) {
             lv_coord_t y = s_body ? lv_obj_get_scroll_y(s_body) : 0;
             show(s_page);

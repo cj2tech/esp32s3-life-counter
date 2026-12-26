@@ -77,6 +77,7 @@ void link_join(uint8_t code, uint8_t want, uint8_t mask = 0);   // LINK_W_*, mas
 void link_auto_split();       // back to sharing the players out (LINK_W_AUTO)
 void link_take_over();        // joined board whose host is gone: host the game it has
 void link_stop();             // unlink (hosting or joined)
+void link_end_table();        // the game is over: a host ends it on every board (LINK_EV_ENDED there), a joined board leaves
 
 LinkStatus link_status();
 bool    link_is_client();     // joined (Joining, Linked or Lost)
@@ -116,7 +117,8 @@ uint8_t link_origin();        // this board's mark in the history (game::Game::s
 
 // UI events since the last call: bits below.
 enum : uint8_t { LINK_EV_STATE = 1, LINK_EV_REBUILD = 2, LINK_EV_STATUS = 4, LINK_EV_FOUND = 8, LINK_EV_SEAT_LOST = 16 /* picked players went to another board */, LINK_EV_WAITING = 32 /* host: a board waits to be seated */,
-                LINK_EV_PICK = 64 /* who goes first: host: a board asks for it; joined: link_pick() is on */ };
+                LINK_EV_PICK = 64 /* who goes first: host: a board asks for it; joined: link_pick() is on */,
+                LINK_EV_ENDED = 128 /* joined: the host ended the game */ };
 uint8_t link_take_events();
 
 // Who goes first, on every board at once: the host picks and tells the table

@@ -15,7 +15,7 @@ static lv_obj_t *s_title = nullptr, *s_details = nullptr;
 static bool      s_entered = false;   // a game was opened since the board started
 
 // Something happened in the game, or it was on the screen before.
-static bool in_progress()
+bool ui_game_in_progress()
 {
     const Game &g = session_game();
     if (s_entered || link_is_client() || link_started() || g.history_count() || g.turn()) return true;
@@ -60,7 +60,7 @@ static void start_cb(lv_event_t *e)
 {
     int life = (int)(intptr_t)lv_event_get_user_data(e);
     ui_sound_click();
-    if (!in_progress()) { start(life); return; }
+    if (!ui_game_in_progress()) { start(life); return; }
     ui_ask("Start new game?", "The current game is lost.", confirm_cb, (void *)(intptr_t)life);
 }
 
@@ -105,7 +105,7 @@ void ui_title_open()
     lv_obj_set_style_bg_opa(s_title, LV_OPA_COVER, 0);
     lv_obj_add_flag(s_title, LV_OBJ_FLAG_CLICKABLE);
 
-    const bool resume = in_progress();
+    const bool resume = ui_game_in_progress();
     lv_obj_t *head = lv_obj_create(s_title);
     theme::plain(head);
     lv_obj_set_size(head, 320, 150);
@@ -182,6 +182,19 @@ void ui_title_close()
     lv_obj_del(s_title);
     s_title = s_details = nullptr;
     s_entered = true;
+}
+
+void ui_end_game()
+{
+    link_end_table();
+    session_restart();
+    ui_menu_close();
+    ui_title_close();
+    ui_link_close();
+    ui_rebuild();
+    s_entered = false;         // nothing to resume
+    ui_title_open();
+    ui_sound_down();
 }
 
 void ui_title_update()

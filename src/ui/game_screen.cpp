@@ -132,7 +132,10 @@ static bool shows_out(int p) { return (s_out >> p & 1) && session_game().is_out(
 // ---------------------------------------------------------------- layout
 
 static constexpr int BAR_H = 56, BAR_BTN_H = 40, BAR_TURN_W = 74, BAR_EDGE = 5;
-static lv_coord_t s_bar_y;       // middle of the bar (the menu button's height)
+static lv_coord_t s_bar_y;       // middle of the bar (in s_bar: of that box)
+static lv_area_t s_bar_area;     // where it is on the screen
+static lv_obj_t *s_bar;          // bar between the tiles: its boxes, with the text turned toward the player it is for; else nullptr
+static int       s_bar_rot;      // 0, or 180: facing the players above it
 
 static bool turns_on() { return session_settings().turns & TURNS_ON; }
 static int seating(int tiles)
@@ -140,11 +143,13 @@ static int seating(int tiles)
     const int l = session_seating(tiles);
     return l < seats::count(tiles) ? l : 0;
 }
-// Two tiles above each other with the turn tracker on: the bar runs between them.
-static bool double_bar()
+// Two tiles above each other or three tiles, with the turn tracker on: the bar
+// runs between them (three stacked or four: under them).
+static bool table_bar()
 {
     uint8_t shown[MAX_PLAYERS];
-    return turns_on() && session_view_players(shown) == 2 && seats::has_bar(2, seating(2));
+    const int n = session_view_players(shown);
+    return turns_on() && n > 1 && seats::has_bar(n, seating(n));
 }
 
 static int shown_count()
@@ -152,6 +157,15 @@ static int shown_count()
     uint8_t shown[MAX_PLAYERS];
     return session_view_players(shown);
 }
+
+// Four tiles: the bar is at the bottom of the screen, without the menu button (user).
+// Layouts with an empty spot: the turn tracker is in there (user).
+static bool bar_spot()
+{
+    const int n = shown_count();
+    return table_bar() && seats::in_spot(n, seating(n));
+}
+static bool bar_under() { return table_bar() && shown_count() == 4; }
 
 // Focus mode of the Single view: the other players' names and life totals sit in
 // a strip above the tile.
@@ -183,7 +197,7 @@ static int layout(Slot *out, lv_point_t *menu)
     }
     seats::Seat s[seats::MAX_SEATS];
     seats::Point m;
-    const int spots = seats::get(cnt, seating(cnt), s, &m, double_bar() ? BAR_H : 0);
+    const int spots = seats::get(cnt, seating(cnt), s, &m, table_bar() && !bar_spot() ? BAR_H : 0);
     const bool duo = (ViewMode)st.view == ViewMode::Double;
     if (duo) { shown[0] = st.local_player; shown[1] = st.opponent; }   // the arrows change them, also with 2 players
     int k = 0;
@@ -289,7 +303,7 @@ static void turn_text(char *buf, size_t n, bool small)
 }
 
 // The turn tracker sits in a bar at the bottom of the screen (Single view) or
-// between the two tiles (Double): round and timer on the left, then undo and
+// between two or three tiles: round and timer on the left, then undo and
 // menu, and pass turn filling the right side (grayed out while it is the turn
 // of a player who isn't on the screen).
 static bool in_bar(const Tile &t) { return t.bar; }
@@ -317,20 +331,23 @@ static void to_bar(lv_obj_t *b, lv_obj_t *scr)
 
 static constexpr int BAR_PASS_W = (SCR_W - MENU_D) / 2 - 8 - BAR_EDGE;   // fills the side next to the menu
 
+static constexpr int BAR_HALF_W = (SCR_W - 2 * BAR_EDGE - 4) / 2;         // without the menu button in between
+
 static bool undo_shown() { return s_undo_btn && !lv_obj_has_flag(s_undo_btn, LV_OBJ_FLAG_HIDDEN); }
 
 // Sets a bar box's text in the largest of three sizes that fits, measured with
 // 0s (the widest digit) so the ticking clock doesn't move things.
-static void fit_label(lv_obj_t *box, lv_obj_t *lbl, const char *txt, int w)
+static void fit_label(lv_obj_t *box, lv_obj_t *lbl, const char *txt, int w, bool big = false)
 {
     char wide[24];
     int n = 0;
     for (; txt[n] && n < (int)sizeof(wide) - 1; n++) wide[n] = txt[n] >= '0' && txt[n] <= '9' ? '0' : txt[n];
     wide[n] = 0;
-    static const lv_font_t *const FONTS[] = {&lv_font_montserrat_16, &lv_font_montserrat_14, &lv_font_montserrat_12};
+    static const lv_font_t *const FONTS[] = {&lv_font_montserrat_22, &lv_font_montserrat_16, &lv_font_montserrat_14, &lv_font_montserrat_12};
     const lv_font_t *f = nullptr;
     lv_point_t sz;
     for (const lv_font_t *c : FONTS) {
+        if (c == FONTS[0] && !big) continue;
         f = c;
         lv_txt_get_size(&sz, wide, c, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
         if (sz.x <= w - 3) break;
@@ -345,11 +362,54 @@ static void fit_label(lv_obj_t *box, lv_obj_t *lbl, const char *txt, int w)
 
 // Left side of the bar: "T3" and "1:05" in two boxes, or one wide "Turn 3"
 // without the timer. Both get narrower while undo is up. Minutes count past the hour.
+// The boxes keep their places on the screen when the bar is turned; only what is
+// in them faces the other way. So in the turned bar "left" is its right side.
+static void bar_left(lv_obj_t *box, int y, int x = BAR_EDGE)
+{
+    lv_obj_align(box, s_bar_rot ? LV_ALIGN_TOP_RIGHT : LV_ALIGN_TOP_LEFT, s_bar_rot ? -x : x, s_bar_y + y);
+}
+
+// The empty spot: the round and the time above a big pass button. Clear of the
+// menu button, which can cover a corner. Upside down it is the same, turned.
+static void spot_box(lv_obj_t *box, int x, int y, int w, int h)
+{
+    const int W = lv_area_get_width(&s_bar_area), H = lv_area_get_height(&s_bar_area);
+    lv_obj_align(box, LV_ALIGN_TOP_LEFT, s_bar_rot ? W - x - w : x, s_bar_rot ? H - y - h : y);
+    lv_obj_set_size(box, w, h);
+}
+
+static void set_spot_label(Tile &t)
+{
+    const int M = 5, W = lv_area_get_width(&s_bar_area) - 2 * M, H = lv_area_get_height(&s_bar_area);
+    const int top = s_avoid[0].y2 > s_bar_area.y1 ? s_avoid[0].y2 - s_bar_area.y1 + 4 : M;
+    const bool rows = H >= 200;                  // room for the time under the round
+    const int h = 40, half = (W - 4) / 2;
+    char buf[24];
+    snprintf(buf, sizeof(buf), "Turn %d", session_game().round());
+    int y = top + h + 4;
+    if (timer_on()) {
+        const unsigned sec = (lv_tick_get() - s_turn_tick) / 1000;
+        char clk[16];
+        snprintf(clk, sizeof(clk), "%u:%02u", sec / 60, sec % 60);
+        lv_obj_clear_flag(t.clock, LV_OBJ_FLAG_HIDDEN);
+        fit_label(t.clock, t.clock_lbl, clk, rows ? W : half, rows);
+        if (rows) spot_box(t.clock, M, y, W, h);
+        else spot_box(t.clock, M + half + 4, top, half, h);
+        if (rows) y += h + 4;
+    } else lv_obj_add_flag(t.clock, LV_OBJ_FLAG_HIDDEN);
+    const int w = timer_on() && !rows ? half : W;
+    fit_label(t.turn, t.turn_lbl, buf, w, w == W);
+    spot_box(t.turn, M, top, w, h);
+    spot_box(t.pass, M, y, W, H - M - y);
+}
+
 static void set_bar_label(Tile &t)
 {
+    if (bar_spot()) return set_spot_label(t);
     char buf[24];
     const Game &g = session_game();
-    const int room = undo_shown() ? BAR_TURN_W : BAR_PASS_W;
+    const bool under = bar_under();
+    const int room = under || undo_shown() ? BAR_TURN_W : BAR_PASS_W;
     if (!timer_on()) {
         lv_obj_add_flag(t.clock, LV_OBJ_FLAG_HIDDEN);
         snprintf(buf, sizeof(buf), "Turn %d", g.round());
@@ -359,11 +419,12 @@ static void set_bar_label(Tile &t)
     char clk[16];
     snprintf(clk, sizeof(clk), "%u:%02u", sec / 60, sec % 60);
     lv_obj_clear_flag(t.clock, LV_OBJ_FLAG_HIDDEN);
-    const int h = 23;
+    const int h = under ? BAR_BTN_H : 23;   // beside each other, or one above the other
     snprintf(buf, sizeof(buf), "Turn %d", g.round());
     lv_obj_set_height(t.turn, h); lv_obj_set_height(t.clock, h);
     fit_label(t.turn, t.turn_lbl, buf, BAR_TURN_W);
-    lv_obj_set_pos(t.clock, BAR_EDGE, s_bar_y + 2);
+    if (under) bar_left(t.clock, -BAR_BTN_H / 2, BAR_EDGE + BAR_HALF_W - BAR_TURN_W);
+    else bar_left(t.clock, s_bar_rot ? -25 : 2);
     fit_label(t.clock, t.clock_lbl, clk, BAR_TURN_W);
 }
 
@@ -536,6 +597,18 @@ static void to_top(const Tile &t, lv_obj_t *o)
     lv_obj_align(o, (lv_align_t)(a - LV_ALIGN_BOTTOM_LEFT + LV_ALIGN_TOP_LEFT), lv_obj_get_style_x(o, 0), -lv_obj_get_style_y(o, 0) - t.top);
 }
 
+static void empty_spot(lv_obj_t *parent, int x, int y)
+{
+    lv_obj_t *e = lv_obj_create(parent);
+    theme::plain(e);
+    lv_obj_clear_flag(e, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_pos(e, x, y);
+    lv_obj_set_size(e, lv_area_get_width(&s_empty) - 2 * GAP, lv_area_get_height(&s_empty) - 2 * GAP);
+    lv_obj_set_style_radius(e, theme::rad(14), 0);
+    lv_obj_set_style_bg_color(e, theme::surface(), 0);
+    lv_obj_set_style_bg_opa(e, LV_OPA_50, 0);
+}
+
 static void build_tile(lv_obj_t *board, int idx, const Slot &s)
 {
     Tile &t = s_tiles[idx];
@@ -546,7 +619,7 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
     t.shown_frame = -1;
     t.slot = s;
     t.status_pos = -1;
-    t.bar = shown_count() <= 1 || (double_bar() && idx == 0);
+    t.bar = shown_count() <= 1 || (table_bar() && idx == 0);
 
     int w = s.w - 2 * GAP, h = s.h - 2 * GAP;
     bool side = (s.rot == 90 || s.rot == 270);
@@ -653,7 +726,7 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
         lv_obj_set_style_text_align(t.info_lbl, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_add_flag(t.turn_lbl, LV_OBJ_FLAG_HIDDEN);
     }
-    if (in_bar(t) && double_bar()) {
+    if (in_bar(t) && table_bar()) {
         lv_obj_t *icon;
         t.start = turn_btn(&icon);
         lv_label_set_text(icon, ICON_PLAY);
@@ -661,7 +734,13 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
         lv_obj_align(t.start, LV_ALIGN_BOTTOM_LEFT, 4, -2 - head_h - LINE_GAP);
     }
     if (in_bar(t)) {
+        if (table_bar()) {   // a box of its own, so its text can turn around
+            s_bar = board = ui_rotated_box(board, s_bar_area.x1, s_bar_area.y1, lv_area_get_width(&s_bar_area), lv_area_get_height(&s_bar_area), 180);
+            s_bar_y = BAR_H / 2;
+            if (bar_spot()) empty_spot(board, 0, 0);
+        }
         t.pass = lv_obj_create(board);
+        lv_obj_add_flag(t.pass, LV_OBJ_FLAG_USER_1);   // shows when it is pressed, also in a turned box
         theme::plain(t.pass);
         lv_obj_set_size(t.pass, LV_SIZE_CONTENT, BAR_BTN_H);
         lv_obj_set_style_radius(t.pass, theme::rad(10), 0);
@@ -671,7 +750,6 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
         lv_obj_add_event_cb(t.pass, turn_btn_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)idx);
         lv_obj_set_parent(t.turn_icon, t.pass);
         to_bar(t.pass, board);
-        lv_obj_set_width(t.pass, BAR_PASS_W);
         lv_obj_set_style_pad_hor(t.pass, 4, 0);
         lv_obj_set_style_pad_column(t.pass, 7, 0);
         // CHECKED = "Pass turn" is showing: border in the theme's color (thicker
@@ -982,14 +1060,82 @@ static lv_color_t contrast(lv_color_t c) { return lv_color_brightness(c) > 170 ?
 static void center_points(lv_point_t menu, lv_point_t *undo)
 {
     const int n = shown_count();
-    const int side = n > 1 ? seats::undo_side(n, seating(n)) : 0;
-    bool bar = n <= 1 || double_bar();
+    const bool bar = n <= 1 || (table_bar() && !bar_under() && !bar_spot());
+    const int side = bar ? 0 : bar_spot() ? -1 : seats::undo_side(n, seating(n));
     *undo = side ? lv_point_t{menu.x, (lv_coord_t)(menu.y + side * ((MENU_D + UNDO_RING) / 2 + 3))}
                       : lv_point_t{(lv_coord_t)(menu.x + (bar ? -1 : 1) * ((MENU_D + UNDO_RING) / 2 + 3)), menu.y};
     s_avoid[0] = {(lv_coord_t)(menu.x - MENU_D / 2), (lv_coord_t)(menu.y - MENU_D / 2),
                   (lv_coord_t)(menu.x + MENU_D / 2), (lv_coord_t)(menu.y + MENU_D / 2)};
     s_avoid[1] = {(lv_coord_t)(undo->x - UNDO_RING / 2), (lv_coord_t)(undo->y - UNDO_RING / 2),
                   (lv_coord_t)(undo->x + UNDO_RING / 2), (lv_coord_t)(undo->y + UNDO_RING / 2)};
+}
+
+// A round button's icon the right way up, or upside down for the player at the top.
+// The font has no turned icons, so that one is a picture made from the icon's pixels.
+static void turn_undo_icon(bool down)
+{
+    static uint8_t px[24 * 24];
+    static lv_img_dsc_t img;
+    lv_obj_t *b = lv_obj_get_child(s_undo_btn, 1), *l = lv_obj_get_child(b, 0), *im = lv_obj_get_child(b, 1);
+    if (!im) {
+        if (!down) return;
+        const lv_font_t *f = lv_obj_get_style_text_font(l, 0);
+        lv_font_glyph_dsc_t g;
+        const uint32_t ch = _lv_txt_encoded_next(ICON_UNDO, nullptr);
+        if (!lv_font_get_glyph_dsc(f, &g, ch, 0) || g.box_w * g.box_h > (int)sizeof(px)) return;
+        const uint8_t *map = lv_font_get_glyph_bitmap(f, ch);
+        const int n = g.box_w * g.box_h, max = (1 << g.bpp) - 1;
+        if (!map) return;
+        for (int i = 0; i < n; i++) {        // last pixel first
+            const int at = i * g.bpp;
+            px[n - 1 - i] = (uint8_t)(((map[at / 8] >> (8 - g.bpp - at % 8)) & max) * 255 / max);
+        }
+        img.header.cf = LV_IMG_CF_ALPHA_8BIT;
+        img.header.w = g.box_w;
+        img.header.h = g.box_h;
+        img.data_size = n;
+        img.data = px;
+        im = lv_img_create(b);
+        lv_img_set_src(im, &img);
+        lv_obj_set_style_img_recolor(im, lv_obj_get_style_text_color(l, 0), 0);
+        lv_obj_set_style_img_recolor_opa(im, LV_OPA_COVER, 0);
+        lv_obj_center(im);
+    }
+    if (down) { lv_obj_add_flag(l, LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(im, LV_OBJ_FLAG_HIDDEN); }
+    else      { lv_obj_clear_flag(l, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(im, LV_OBJ_FLAG_HIDDEN); }
+}
+
+// The text in the bar between the tiles faces the player whose turn it is: upside down
+// for those above it, also when they sit at the side (user). With four players and
+// in an empty spot it is upside down on every turn (user), unless all sit on the same side. On a linked board
+// that doesn't show them, it faces the first one here that the turn will come to.
+static bool turn_bar(bool built)
+{
+    if (!s_bar || !s_undo_btn) return false;
+    const Game &g = session_game();
+    const int n = g.num_players(), tp = g.turn_player();
+    int rot = tp < 0 ? 0 : s_bar_rot;        // not started: the bar is empty
+    for (int k = 0; tp >= 0 && k < n; k++) {
+        const int p = (tp + k) % n;
+        if (k && g.is_out(p)) continue;
+        int i = 0;
+        while (i < s_tile_count && s_tiles[i].player != p) i++;
+        if (i < s_tile_count) {
+            const Slot &s = s_tiles[i].slot;
+            rot = s.rot && s.y + s.h <= s_bar_area.y1 ? 180 : 0;
+            break;
+        }
+    }
+    if (tp >= 0 && (bar_under() || bar_spot())) {
+        rot = 0;
+        for (int i = 0; i < s_tile_count; i++) if (s_tiles[i].rot) rot = 180;
+    }
+    if (rot == s_bar_rot && !built) return false;
+    s_bar_rot = rot;
+    const bool down = rot == 180;
+    ui_rot_turn(s_bar, rot);
+    if (!bar_under() && !bar_spot()) turn_undo_icon(down);
+    return true;
 }
 
 static void build_center(lv_obj_t *scr, lv_point_t menu, lv_point_t undo)
@@ -1099,7 +1245,7 @@ static void refresh_tile(Tile &t)
     // button; before the first turn every tile shows a start button.
     const int tp = turns_on() ? g.turn_player() : -1;
     const bool active = tp == t.player;
-    const bool bar2 = double_bar();       // the bar has the turn tracker, tiles only the start buttons
+    const bool bar2 = table_bar();       // the bar has the turn tracker, tiles only the start buttons
     const bool turn_btn = turns_on() && (bar2 ? (t.bar ? tp >= 0 : tp < 0) : tp < 0 || active || t.bar);
     if (t.start) {
         if (turns_on() && tp < 0) lv_obj_clear_flag(t.start, LV_OBJ_FLAG_HIDDEN);
@@ -1161,7 +1307,7 @@ static void refresh_tile(Tile &t)
             lv_obj_set_style_opa(t.pass, can_tap ? LV_OPA_COVER : LV_OPA_60, 0);
             if (tp >= 0 && can_tap) lv_obj_add_state(t.pass, LV_STATE_CHECKED);
             else lv_obj_clear_state(t.pass, LV_STATE_CHECKED);
-            const lv_font_t *f = can_tap ? &lv_font_montserrat_16 : &lv_font_montserrat_14;
+            const lv_font_t *f = can_tap && bar_spot() ? &lv_font_montserrat_18 : can_tap ? &lv_font_montserrat_16 : &lv_font_montserrat_14;
             lv_obj_set_style_text_font(t.pass_lbl, f, 0);
             if (can_tap) {
                 lv_label_set_text(t.pass_lbl, "Pass turn");
@@ -1198,10 +1344,12 @@ static void refresh_tile(Tile &t)
             else lv_obj_align(t.init, LV_ALIGN_BOTTOM_RIGHT, -LV_MAX(4, (side - rw) / 2), -2);
         }
         const int cy = s_bar_y - BAR_BTN_H / 2;
-        if (turn_btn) {
-            lv_obj_set_pos(t.turn, BAR_EDGE, timer_on() ? s_bar_y - 25 : cy);
+        if (turn_btn && !bar_spot()) {
+            // here, because the timer can be switched on and off during a game
+            lv_obj_set_width(t.pass, !bar_under() ? BAR_PASS_W : timer_on() ? BAR_HALF_W : SCR_W - 2 * BAR_EDGE - BAR_TURN_W - 4);   // four, no timer: all the room that is left (user)
+            bar_left(t.turn, !timer_on() || bar_under() ? -BAR_BTN_H / 2 : s_bar_rot ? 2 : -25);
             if (!timer_on()) lv_obj_set_height(t.turn, BAR_BTN_H);
-            lv_obj_align(t.pass, LV_ALIGN_TOP_RIGHT, -BAR_EDGE, cy);
+            lv_obj_align(t.pass, s_bar_rot ? LV_ALIGN_TOP_LEFT : LV_ALIGN_TOP_RIGHT, s_bar_rot ? BAR_EDGE : -BAR_EDGE, cy);
         }
     } else if (t.slot.switcher) {
         head_w = t.head_w - (t.cw - cw);
@@ -1400,7 +1548,7 @@ static void refresh_undo()
         if (show) lv_obj_clear_flag(s_undo_btn, LV_OBJ_FLAG_HIDDEN);
         else lv_obj_add_flag(s_undo_btn, LV_OBJ_FLAG_HIDDEN);
         for (int i = 0; i < s_tile_count; i++)   // the round box may get wider or narrower
-            if (s_tiles[i].bar && session_game().turn_player() >= 0) set_turn_label(s_tiles[i]);
+            if (s_tiles[i].bar && session_game().turn_player() >= 0) { set_turn_label(s_tiles[i]); ui_rot_dirty(s_bar); }
     }
     if (show && s_undo_len) {
         int v = (int)((int64_t)left * 1000 / s_undo_len);
@@ -1412,6 +1560,8 @@ void ui_refresh_player(int player)   // called after every change
 {
     for (int i = 0; i < s_tile_count; i++)
         if (s_tiles[i].player == player) refresh_tile(s_tiles[i]);
+    if (turn_bar(false))   // that player is out, or back in
+        for (int i = 0; i < s_tile_count; i++) if (s_tiles[i].bar) { refresh_tile(s_tiles[i]); ui_rot_dirty(s_bar); }
     refresh_others();
     start_undo_timer();
     refresh_undo();
@@ -1420,7 +1570,9 @@ void ui_refresh_player(int player)   // called after every change
 
 void ui_refresh_all()
 {
+    turn_bar(false);
     for (int i = 0; i < s_tile_count; i++) refresh_tile(s_tiles[i]);
+    if (s_bar) ui_rot_dirty(s_bar);
     refresh_others();
     refresh_undo();
     ui_player_panel_refresh();
@@ -1688,7 +1840,7 @@ static void tick_cb(lv_timer_t *)
         bool flash = (int32_t)(s_alert_until - now) > 0;
         for (int i = 0; i < s_tile_count; i++) {
             Tile &t = s_tiles[i];
-            if (double_bar() ? !t.bar || g.turn_player() < 0 : !t.active && !(t.bar && g.turn_player() >= 0)) continue;
+            if (table_bar() ? !t.bar || g.turn_player() < 0 : !t.active && !(t.bar && g.turn_player() >= 0)) continue;
             set_turn_label(t);
             bool lit = flash && (sec % 2 == 0 || alert);   // blinks once a second
             lv_obj_t *box = t.bar ? t.clock : t.info;
@@ -1716,21 +1868,17 @@ void ui_rebuild()
     Slot slots[MAX_PLAYERS];
     lv_point_t menu, undo;
     s_tile_count = layout(slots, &menu);
-    s_bar_y = menu.y;
+    s_bar_y = bar_under() ? SCR_H - BAR_H / 2 : menu.y;
+    s_bar_area = {0, (lv_coord_t)(s_bar_y - BAR_H / 2), SCR_W - 1, (lv_coord_t)(s_bar_y + BAR_H / 2 - 1)};
+    if (bar_spot()) s_bar_area = {(lv_coord_t)(s_empty.x1 + GAP), (lv_coord_t)(s_empty.y1 + GAP), (lv_coord_t)(s_empty.x2 - GAP), (lv_coord_t)(s_empty.y2 - GAP)};
+    s_bar = nullptr;
+    s_bar_rot = 0;
     center_points(menu, &undo);
     for (int i = 0; i < s_tile_count; i++) build_tile(scr, i, slots[i]);
     build_others(scr);
-    if (s_empty.x2) {
-        lv_obj_t *e = lv_obj_create(scr);
-        theme::plain(e);
-        lv_obj_clear_flag(e, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_pos(e, s_empty.x1 + GAP, s_empty.y1 + GAP);
-        lv_obj_set_size(e, lv_area_get_width(&s_empty) - 2 * GAP, lv_area_get_height(&s_empty) - 2 * GAP);
-        lv_obj_set_style_radius(e, theme::rad(14), 0);
-        lv_obj_set_style_bg_color(e, theme::surface(), 0);
-        lv_obj_set_style_bg_opa(e, LV_OPA_50, 0);
-    }
+    if (s_empty.x2 && !bar_spot()) empty_spot(scr, s_empty.x1 + GAP, s_empty.y1 + GAP);
     build_center(scr, menu, undo);
+    turn_bar(true);
     s_undo_until = 0;
     ui_refresh_all();
     ui_battery_badge();

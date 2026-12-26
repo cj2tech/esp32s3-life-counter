@@ -83,8 +83,8 @@ Pick one in **Settings > Game**:
 | View | Shows |
 |---|---|
 | Single | One player, with room for every badge |
-| Focus | Like Single, with the other players' life totals in a row above |
 | Duo | You and one opponent |
+| Focus | Like Single, with the other players' life totals in a row above |
 | Trio | Three players |
 | Quad | Four players |
 | All | The whole table, up to eight players |
@@ -102,6 +102,7 @@ Use the [title page](#title-page), or **Settings > Game**:
 - **New game** asks for the players, starting life, view and seating again, then picks who goes
   first.
 - **Reset life** starts over with the same players and rules.
+- **End game** clears the game and goes to the title page.
 - **Who goes first?** picks a random player. Tap the result to close it.
 
 Games are saved about 1.5 seconds after the last change, so switching the board off does not
@@ -109,15 +110,27 @@ lose the game.
 
 ## Turn tracker
 
-![Turn settings, before the first turn, and during a turn](images/turns.png)
+![Turn settings, the bar for four players, for three players, and in an empty spot](images/turns.png)
 
 Turn it on in **Settings > Game**, under **Turns**. There are two ways to start:
 
 - press **Who goes first?**, or
 - tap the arrow on the tile of the player who starts.
 
-The player whose turn it is gets a white frame. The button on their tile passes the turn.
-Players who are out are skipped.
+The player whose turn it is gets a white frame. **Pass turn** ends the turn. Players who are
+out are skipped.
+
+Where the turn number, the timer and **Pass turn** are depends on the seating:
+
+| Seating | Place |
+|---|---|
+| One player (Single and Focus), four players | A bar at the bottom |
+| Two players across or stacked, three players | A bar between the tiles, or at the bottom when three face one way |
+| Any seating with an empty spot | In the empty spot |
+| All others | On the tile of the player whose turn it is |
+
+Between the tiles, the text flips to face the player whose turn it is. On a linked board that
+doesn't show that player, it faces the one there who is up next.
 
 - **Turn timer** shows how long the turn has taken.
 - **Time alert** reminds the table when a turn runs long, every 1 to 30 minutes.

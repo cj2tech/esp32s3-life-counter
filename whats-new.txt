@@ -1,1 +1,12 @@
-Added: Eight new themes: Stained Glass, Blood Moon, Deep Sea, Old Forest, Blueprint, Artificer, Lava and Handheld, each with its own colors, numbers, skull, dice, coins and sounds
+Added: Host new game on the Sync page, and New game for the boards already linked
+Added: End game in Settings > Game
+Added: A turn bar for three and four players, with the turn, the timer and Pass turn
+Added: In seatings with an empty spot, the turn, the timer and Pass turn are in that spot
+Changed: With two or three players, the text in the turn bar flips to face the player whose turn it is
+Changed: View buttons are now Single, Duo, Focus on top and Trio, Quad, All below
+Changed: Host this game keeps the scores
+Changed: A board that leaves a table shows all players again
+Fixed: Taps on a board that rejoined, restarted or was out of range for a while did not reach the other boards
+Fixed: Boards in the lobby kept waiting when the host started a new game from Settings or the title page
+Fixed: Changes took seconds to show on other boards when the signal was weak
+Fixed: Dark corners behind the player tiles in themes with a fading background

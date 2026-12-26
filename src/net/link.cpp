@@ -14,7 +14,7 @@ using namespace game;
 
 static constexpr uint16_t MAGIC   = 0x4B4C;   // "LK"
 static constexpr uint8_t  VERSION = 2;   // 2: channel in every packet
-enum : uint8_t { P_BEACON = 1, P_HELLO = 2, P_CMD = 3, P_COPY = 4, P_BYE = 5, P_PROBE = 6, P_MOVE = 7, P_PICK = 8 };
+enum : uint8_t { P_BEACON = 1, P_HELLO = 2, P_CMD = 3, P_COPY = 4, P_BYE = 5, P_PROBE = 6, P_MOVE = 7, P_PICK = 8, P_END = 9 };
 
 #pragma pack(push, 1)
 struct Hdr {
@@ -78,7 +78,7 @@ struct Roster {
 };
 struct CopyHdr {        // the whole game, in chunks
     Hdr      h;
-    uint16_t copy_id;   // changes with each new copy
+    uint16_t copy_id;   // changes when the game does
     uint8_t  part, parts;
 };
 #pragma pack(pop)
@@ -89,7 +89,7 @@ static constexpr int COPY_SIZE = (int)(sizeof(Roster) + sizeof(State) + sizeof(H
 static constexpr int COPY_PARTS = (COPY_SIZE + CHUNK - 1) / CHUNK;
 static_assert(COPY_PARTS <= 16, "copy too big");
 
-static constexpr uint32_t BEACON_MS = 1000, IDLE_COPY_MS = 1000, MIN_COPY_MS = 60;
+static constexpr uint32_t BEACON_MS = 1000, IDLE_COPY_MS = 1000, MIN_COPY_MS = 60, AGAIN_MS = 200;
 static constexpr uint32_t HELLO_MS = 1000, JOIN_HELLO_MS = 250, RESEND_MS = 150;
 static constexpr uint32_t HOST_LOST_MS = 3500, BOARD_GONE_MS = 10000, FOUND_GONE_MS = 6000;
 static constexpr uint32_t PICK_MS = 100;    // host: repeats, for boards that missed one
@@ -109,6 +109,8 @@ static uint32_t s_seen[LINK_MAX_BOARDS];  // last packet from each slot
 static bool     s_dirty = false;
 static uint32_t s_last_copy = 0, s_last_beacon = 0;
 static uint16_t s_copy_id = 0;
+static uint32_t s_copy_sum = 0;           // checksum of the newest copy
+static uint8_t  s_again = 0;              // copies still to repeat soon: a change that got lost on the air would wait a second
 
 // who goes first
 static LinkPick s_pick;
@@ -123,6 +125,8 @@ static uint8_t  s_slot = 0;               // our slot in the roster (= history m
 static uint16_t s_seq = 0;
 static Cmd      s_pending[PENDING_MAX];
 static int      s_pending_n = 0;
+static uint16_t s_acked = 0;              // newest of our changes the host has confirmed
+static bool     s_fresh = true;           // just joined: count on from what the host has
 static uint8_t  s_buf[COPY_SIZE];         // copy being put together
 static uint16_t s_buf_id = 0;
 static uint16_t s_buf_have = 0;           // bit per part received
@@ -521,7 +525,10 @@ static void send_copy()
     memcpy(blob + o, &g.raw_state(), sizeof(State)); o += sizeof(State);
     memcpy(blob + o, &g.raw_history(), sizeof(History)); o += sizeof(History);
     memcpy(blob + o, g.raw_origins(), HISTORY_LEN);
-    s_copy_id++;
+    // The same game keeps its number, so a board can fill in parts it missed from a repeat.
+    uint32_t sum = 2166136261u;
+    for (int i = 0; i < COPY_SIZE; i++) sum = (sum ^ blob[i]) * 16777619u;
+    if (sum != s_copy_sum) { s_copy_sum = sum; s_copy_id++; }
     uint8_t pkt[PKT_MAX];
     for (int part = 0; part < COPY_PARTS; part++) {
         CopyHdr *ch = (CopyHdr *)pkt;
@@ -535,6 +542,8 @@ static void send_copy()
         link_hw_send(pkt, (int)sizeof(CopyHdr) + len);
     }
     s_last_copy = now();
+    if (s_dirty) s_again = 2;
+    else if (s_again) s_again--;
     s_dirty = false;
 }
 
@@ -590,11 +599,11 @@ static void host_cmd(const Cmd &p)
     switch (p.kind) {
     case C_CHANGE:   if (same_game) session_apply_from(p.c, (uint8_t)sl); break;
     case C_UNDO:     if (same_game) session_undo_from((uint8_t)sl); break;
-    case C_NEW_GAME: session_new_game((Format)p.a, p.b, p.life); break;
-    case C_RESTART:  session_restart(); break;
+    case C_NEW_GAME: if (s_roster.started) session_new_game((Format)p.a, p.b, p.life); break;   // in the lobby the host decides
+    case C_RESTART:  if (s_roster.started) session_restart(); break;
     case C_RULE:     session_set_cmd_dmg_hits_life(p.a); break;
     case C_TURNS:    session_settings().turns = p.a; session_settings_changed(); break;
-    case C_PICK:     s_pick_asker = (uint8_t)sl; s_events |= LINK_EV_PICK; break;
+    case C_PICK:     if (!s_roster.started) break; s_pick_asker = (uint8_t)sl; s_events |= LINK_EV_PICK; break;
     }
     bool rebuild = g.num_players() != before_players || g.state().format != before_fmt || g.state().game_id != before_id;
     s_events |= rebuild ? (LINK_EV_REBUILD | LINK_EV_STATE) : LINK_EV_STATE;
@@ -637,7 +646,7 @@ static void host_tick()
     show_share(s_roster.slot[0].mask);
     if (t - s_last_beacon >= BEACON_MS) send_beacon();
     if (s_pick_len && t - s_last_pick >= PICK_MS) send_pick();
-    if ((s_dirty && t - s_last_copy >= MIN_COPY_MS) || t - s_last_copy >= IDLE_COPY_MS) send_copy();
+    if ((s_dirty && t - s_last_copy >= MIN_COPY_MS) || (s_again && t - s_last_copy >= AGAIN_MS) || t - s_last_copy >= IDLE_COPY_MS) send_copy();
 }
 
 // ---------------------------------------------------------------- joined board
@@ -658,12 +667,9 @@ static void send_hello()
 static void queue(Cmd &c)
 {
     hdr(c.h, P_CMD);
+    if (s_pending_n == PENDING_MAX) return;   // host gone for long; a gap in the numbers would block all later ones
     c.seq = ++s_seq;
     c.game_id = session_game().state().game_id;
-    if (s_pending_n == PENDING_MAX) {   // host far behind: drop the oldest
-        memmove(s_pending, s_pending + 1, sizeof(Cmd) * (PENDING_MAX - 1));
-        s_pending_n--;
-    }
     s_pending[s_pending_n++] = c;
     if (s_status == LinkStatus::Linked) link_hw_send(&c, sizeof(c));
 }
@@ -706,15 +712,19 @@ static void client_copy_done()
                    st.game_id != g.state().game_id || r.turns != set.turns;
     s_slot = (uint8_t)sl;
 
-    // Drop what the host has applied; a new game drops the rest too.
+    // Drop what the host has applied. The host only takes the next number, so
+    // when it counts from somewhere else (we joined again, it restarted, or it
+    // gave our seat away meanwhile) ours start over behind its count.
     uint16_t acked = r.slot[sl].acked;
-    int keep = 0;
-    for (int i = 0; i < s_pending_n; i++) {
-        const Cmd &c = s_pending[i];
-        if ((int16_t)(c.seq - acked) <= 0) continue;
-        if ((c.kind == C_CHANGE || c.kind == C_UNDO) && c.game_id != st.game_id) continue;
-        s_pending[keep++] = c;
+    if (s_fresh || (int16_t)(acked - s_acked) < 0 || (int16_t)(s_seq - acked) < 0) {
+        s_seq = acked;
+        for (int i = 0; i < s_pending_n; i++) s_pending[i].seq = ++s_seq;
+        s_fresh = false;
     }
+    s_acked = acked;
+    int keep = 0;
+    for (int i = 0; i < s_pending_n; i++)
+        if ((int16_t)(s_pending[i].seq - acked) > 0) s_pending[keep++] = s_pending[i];
     s_pending_n = keep;
 
     // Same as what we show (the usual case when idle): leave it alone, so
@@ -725,6 +735,7 @@ static void client_copy_done()
         session_load_copy(st, h, origins);
         for (int i = 0; i < s_pending_n; i++) {   // our changes still on the way
             const Cmd &c = s_pending[i];
+            if (c.game_id != st.game_id) continue;   // made in the game before: the host skips it too
             if (c.kind == C_CHANGE) session_apply_from(c.c, s_slot);
             else if (c.kind == C_UNDO) session_undo_from(s_slot);
         }
@@ -732,14 +743,22 @@ static void client_copy_done()
 
     // Our share of the players. Picked players another board had first are gone.
     uint8_t mine = r.slot[sl].mask;
-    if (s_want == LINK_W_MANUAL && r.slot[sl].want == LINK_W_MANUAL && r.slot[sl].asked == s_want_mask &&
-        mine != s_want_mask) {
-        s_events |= LINK_EV_SEAT_LOST;
-        s_want_mask = mine;
-        if (!mine) s_want = LINK_W_CENTER;
-        save_role(LINK_ROLE_CLIENT);
+    const bool current = r.slot[sl].want == s_want && (s_want != LINK_W_MANUAL || r.slot[sl].asked == s_want_mask);
+    if (current && s_want == LINK_W_MANUAL) {
+        const uint8_t here = s_want_mask & (uint8_t)((1 << st.num_players) - 1);
+        if (!here) {   // a smaller game without any of them: back to sharing the players out
+            s_want = LINK_W_AUTO;
+            s_want_mask = 0;
+            save_role(LINK_ROLE_CLIENT);
+            send_hello();
+        } else if (mine != here) {
+            s_events |= LINK_EV_SEAT_LOST;
+            s_want_mask = mine;
+            if (!mine) s_want = LINK_W_CENTER;
+            save_role(LINK_ROLE_CLIENT);
+        }
     }
-    if (r.started && r.slot[sl].want == s_want) show_share(mine);   // the game is on: show our players
+    if (r.started && current) show_share(mine);   // the game is on: show our players
     bool waiting = !r.started;   // the host hasn't started the game yet
     if (waiting != s_waiting) { s_waiting = waiting; s_events |= LINK_EV_STATUS; }
     if (first || set.turns != r.turns) {
@@ -852,6 +871,10 @@ static void reset_all()
     memset(&s_roster, 0, sizeof(s_roster));
     memset(s_seen, 0, sizeof(s_seen));
     s_pending_n = 0;
+    s_seq = s_acked = 0;
+    s_copy_id = (uint16_t)storage_random();   // not one a board has parts of from before a restart
+    s_copy_sum = 0;
+    s_fresh = true;
     s_buf_have = 0;
     s_slot = 0;
     s_host_id = 0;
@@ -897,6 +920,8 @@ void link_host_start()
     // This board's changes keep mark 0; joined boards get 1..7.
     memset(session_game().raw_origins(), 0, HISTORY_LEN);
     set_status(LinkStatus::Hosting);
+    roster_host_self();     // the lobby lists this board at once
+    split_players();
     s_dirty = true;
     s_last_beacon = now() - BEACON_MS;
     save_role(LINK_ROLE_HOST);
@@ -949,8 +974,20 @@ void link_take_over()
     save_role(LINK_ROLE_HOST);
 }
 
+void link_end_table()
+{
+    if (s_status == LinkStatus::Hosting && s_radio) {
+        Hdr h;
+        hdr(h, P_END);
+        for (int i = 0; i < 4; i++) link_hw_send(&h, sizeof h);   // a board that misses all of them shows "Host lost"
+        link_hw_flush();
+    }
+    link_stop();
+}
+
 void link_stop()
 {
+    const bool was = s_status == LinkStatus::Hosting || link_is_client();
     if (s_radio && s_status != LinkStatus::Off && s_status != LinkStatus::Searching) {
         Hdr h;
         hdr(h, P_BYE);
@@ -965,6 +1002,11 @@ void link_stop()
     s_want_mask = 0;
     s_have_mask = 0xFF;
     memset(session_game().raw_origins(), 0, HISTORY_LEN);   // every change is this board's again
+    if (was && session_settings().view != (uint8_t)ViewMode::Table) {   // on its own again: everyone, not just its share
+        session_settings().view = (uint8_t)ViewMode::Table;
+        session_settings_dirty();
+        s_events |= LINK_EV_REBUILD;
+    }
     set_status(LinkStatus::Off);
     save_role(LINK_ROLE_NONE);
 }
@@ -997,6 +1039,8 @@ void link_tick()
         } else if (link_is_client()) {
             if (h->type == P_PICK && len >= (int)sizeof(Pick)) {
                 if (h->from == s_host_id) client_pick(*(const Pick *)pkt);
+            } else if (h->type == P_END) {
+                if (h->from == s_host_id) s_events |= LINK_EV_ENDED;
             } else if (h->type == P_MOVE && len >= (int)sizeof(Move)) {
                 s_ch = ((const Move *)pkt)->to;
                 s_host_seen = now();
@@ -1087,7 +1131,7 @@ void link_set_players(uint8_t want, uint8_t mask)
     s_want = want > LINK_W_MANUAL ? LINK_W_AUTO : want;
     s_want_mask = s_want == LINK_W_MANUAL ? mask : 0;
     s_have_mask = 0xFF;
-    if (s_status == LinkStatus::Hosting) { s_dirty = true; save_role(LINK_ROLE_HOST); }
+    if (s_status == LinkStatus::Hosting) { roster_host_self(); split_players(); s_dirty = true; save_role(LINK_ROLE_HOST); }
     else if (link_is_client()) { save_role(LINK_ROLE_CLIENT); send_hello(); }
     s_events |= LINK_EV_STATUS;
 }
