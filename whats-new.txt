@@ -1,1 +1,4 @@
-Fixed: New Game asks who sits where in every view, and shows the whole table
+Added: Focus view, which shows your player with everyone else's life totals above
+Added: Starting a game asks what to show: Party, Focus or Single
+Added: Focus mode when picking players for a linked board
+Changed: Picking players for a linked board asks who sits where
