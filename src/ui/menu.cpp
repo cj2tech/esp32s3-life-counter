@@ -26,10 +26,16 @@ static int16_t   s_pending_life;
 static const int16_t LIFE_CHOICES[3] = {20, 30, 40};
 
 static const char *const PLAYER_MAP[] = {"1", "2", "3", "4", "\n", "5", "6", "7", "8", ""};
-static const char *const VIEW_MAP[] = {"Single", "Duo", "Trio", "Quad", "All", ""};
-static const uint8_t VIEW_OF_BTN[5] = {(uint8_t)ViewMode::Single, (uint8_t)ViewMode::Double, (uint8_t)ViewMode::Trio,
+static const char *const VIEW_MAP[] = {"Single", "Focus", "Duo", "\n", "Trio", "Quad", "All", ""};
+static const uint8_t VIEW_OF_BTN[6] = {(uint8_t)ViewMode::Single, (uint8_t)ViewMode::Single, (uint8_t)ViewMode::Double, (uint8_t)ViewMode::Trio,
                                        (uint8_t)ViewMode::Quad, (uint8_t)ViewMode::Table};
-static int btn_of_view(uint8_t v) { for (int i = 0; i < 5; i++) if (VIEW_OF_BTN[i] == v) return i; return 4; }
+static constexpr int VIEW_FOCUS = 1;   // the Single view with Settings::focus on
+static int btn_of_view(const Settings &st)
+{
+    if (st.view == (uint8_t)ViewMode::Single) return st.focus ? VIEW_FOCUS : 0;
+    for (int i = 2; i < 6; i++) if (VIEW_OF_BTN[i] == st.view) return i;
+    return 5;
+}
 
 // ---------------------------------------------------------------- helpers
 
@@ -332,8 +338,9 @@ static void view_cb(lv_event_t *e)
 {
     lv_obj_t *m = lv_event_get_target(e);
     uint16_t b = lv_btnmatrix_get_selected_btn(m);
-    if (b >= 5) return;
+    if (b >= 6) return;
     session_settings().view = VIEW_OF_BTN[b];
+    if (b <= VIEW_FOCUS) session_settings().focus = b == VIEW_FOCUS;
     session_settings_changed();
     ui_rebuild();
     refresh_view_rows();
@@ -401,10 +408,9 @@ static void build_game_tab(lv_obj_t *tab)
     lv_btnmatrix_set_map(vm, (const char **)VIEW_MAP);
     lv_btnmatrix_set_btn_ctrl_all(vm, LV_BTNMATRIX_CTRL_CHECKABLE | LV_BTNMATRIX_CTRL_CLICK_TRIG);
     lv_btnmatrix_set_one_checked(vm, true);
-    lv_btnmatrix_set_btn_ctrl(vm, btn_of_view(session_settings().view), LV_BTNMATRIX_CTRL_CHECKED);
-    lv_obj_set_size(vm, lv_pct(100), 48);
+    lv_btnmatrix_set_btn_ctrl(vm, btn_of_view(session_settings()), LV_BTNMATRIX_CTRL_CHECKED);
+    lv_obj_set_size(vm, lv_pct(100), 100);
     style_btnm(vm);
-    lv_obj_set_style_text_font(vm, &lv_font_montserrat_16, LV_PART_ITEMS);   // five fit
     lv_obj_add_event_cb(vm, view_cb, LV_EVENT_VALUE_CHANGED, nullptr);
 
     r = row(tab, 48);

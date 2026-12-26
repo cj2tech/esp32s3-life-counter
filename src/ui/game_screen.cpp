@@ -75,6 +75,7 @@ struct Tile {
     Slot     slot;
     int16_t  cw, ch, margin, head_h;
     int16_t  top;           // the name plate is at the top edge: room for it above the rest, else 0
+    int16_t  life_y, life_down;   // focus mode: the life total's place, and how far it goes down for two rows of badges
     int8_t   status_pos;    // where the summary sits now (see place_corners)
 };
 
@@ -152,6 +153,17 @@ static int shown_count()
     return session_view_players(shown);
 }
 
+// Focus mode of the Single view: the other players' names and life totals sit in
+// a strip above the tile.
+// From 7 players on the boxes are narrow: "Player" over "2", in a taller strip.
+static bool two_lines() { return session_game().num_players() > 6; }
+static int focus_h() { return two_lines() ? 76 : 66; }
+static bool focus()
+{
+    const Settings &st = session_settings();
+    return (ViewMode)st.view == ViewMode::Single && session_game().num_players() > 1 && st.focus;
+}
+
 static lv_area_t s_empty;        // the empty spot of some layouts, x2 = 0: none
 
 // The tiles sit as picked when the game started (seats.h).
@@ -165,6 +177,7 @@ static int layout(Slot *out, lv_point_t *menu)
     if (cnt <= 1) {
         const bool single = (ViewMode)st.view == ViewMode::Single;
         out[0] = {0, 0, SCR_W, SCR_H - BAR_H, 0, (int8_t)shown[0], single && n > 1 ? SW_LOCAL : SW_NONE};
+        if (focus()) { out[0].y = focus_h(); out[0].h -= focus_h(); }
         *menu = {SCR_W / 2, SCR_H - BAR_H / 2};
         return 1;
     }
@@ -533,7 +546,7 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
     t.shown_frame = -1;
     t.slot = s;
     t.status_pos = -1;
-    t.bar = (s.w == SCR_W && s.h == SCR_H - BAR_H) || (double_bar() && idx == 0);
+    t.bar = shown_count() <= 1 || (double_bar() && idx == 0);
 
     int w = s.w - 2 * GAP, h = s.h - 2 * GAP;
     bool side = (s.rot == 90 || s.rot == 270);
@@ -703,7 +716,7 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
 
     // Life total
     // Single view has room for every badge, bigger and in two rows.
-    t.big = s.w >= 300 && s.h >= 400;
+    t.big = focus() || (s.w >= 300 && s.h >= 400);
     int status_h = t.big ? 2 * 66 + 4 : BADGE_H_MIN;   // badge: icon over number
     // The low, wide tile (7 players): the badges sit right of the number
     // instead of above it, and the digits are as big as on the six other tiles.
@@ -737,6 +750,13 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
     if (t.low) lift = digits_end - (frame + plate_y + digits_h) / 2;   // centered above the plate
     life_y -= lift;
     digits_end -= lift;
+    if (focus()) {   // the digits in the middle of the tile, level with - and +
+        const int off = ch / 2 - (digits_end - digits_h / 2);
+        life_y += off;
+        digits_end += off;
+        t.life_y = (int16_t)life_y;
+        t.life_down = (int16_t)LV_MAX(0, status_h + 20 - (digits_end - digits_h));   // clear of a second row of badges
+    }
     t.digits_top = (int16_t)(digits_end - digits_h);
     lv_obj_align(t.life, LV_ALIGN_CENTER, 0, life_y);
 
@@ -1222,6 +1242,13 @@ static void refresh_tile(Tile &t)
         up = LV_MAX(0, cy + 5 - (t.stacked ? t.turn : t.info)->coords.y1);
         if (init && t.init->coords.y2 < t.head->coords.y1) up = LV_MAX(up, cy + 10 - t.init->coords.y1);
     }
+    if (focus()) {   // a second row of badges pushes the life total and the signs down
+        int badges = (p.poison != 0) + (g.is_commander() && g.max_cmd_dmg(t.player));
+        for (int i = 0; i < NUM_COUNTERS; i++) badges += p.ctr[i] != 0;
+        const int down = badges > 6 ? t.life_down : 0;
+        lv_obj_align(t.life, LV_ALIGN_CENTER, 0, t.life_y + down);
+        up = -down;
+    }
     if (up != t.signs_up) {
         t.signs_up = up;
         lv_obj_set_y(t.minus, -up);
@@ -1261,6 +1288,109 @@ static void refresh_tile(Tile &t)
     ui_rot_dirty(t.box);
 }
 
+// ---------------------------------------------------------------- focus mode: the other players
+
+struct Other { lv_obj_t *box, *name, *life, *out; int8_t player; int16_t w; };
+static Other s_others[MAX_PLAYERS];
+static int   s_other_count;
+
+static void build_others(lv_obj_t *scr)
+{
+    s_other_count = 0;
+    if (!focus()) return;
+    const int n = session_game().num_players(), k = n - 1, me = s_tiles[0].player;
+    for (int i = 0; i < k; i++) {
+        Other &o = s_others[s_other_count++];
+        o.player = (int8_t)((me + 1 + i) % n);   // seat order, starting left of this board's player
+        const int a = SCR_W * i / k, b = SCR_W * (i + 1) / k, g = k > 5 ? 1 : k > 4 ? 2 : GAP;
+        o.box = lv_obj_create(scr);
+        theme::plain(o.box);
+        lv_obj_clear_flag(o.box, LV_OBJ_FLAG_CLICKABLE);
+        o.w = (int16_t)(b - a - 2 * g);
+        lv_obj_set_pos(o.box, a + g, GAP);
+        lv_obj_set_size(o.box, o.w, focus_h() - GAP - 1);
+        lv_obj_set_style_radius(o.box, theme::rad(10), 0);
+        lv_obj_set_style_bg_opa(o.box, LV_OPA_COVER, 0);
+        o.name = theme::label(o.box, "", o.w > 90 ? &lv_font_montserrat_14 : &lv_font_montserrat_12, theme::text());
+        lv_label_set_long_mode(o.name, LV_LABEL_LONG_CLIP);
+        lv_obj_set_style_text_align(o.name, LV_TEXT_ALIGN_CENTER, 0);
+        o.life = theme::label(o.box, "", theme::num_font(28), theme::text());
+        o.out = theme::label(o.box, ICON_OUT, &font_icons_24, theme::bad());
+    }
+}
+
+// Largest font whose number fits: the theme's, or plain ones where even its smallest is too wide.
+static const lv_font_t *others_font(const char *txt, int w, bool plain)
+{
+    static const int PX[] = {36, 32, 28, 24};
+    static const lv_font_t *const PLAIN[] = {&lv_font_montserrat_28, &lv_font_montserrat_24, &lv_font_montserrat_20, &lv_font_montserrat_16};
+    for (int i = 0; i < 4; i++) {
+        const lv_font_t *f = plain ? PLAIN[i] : theme::num_font(PX[i]);
+        lv_point_t sz;
+        lv_txt_get_size(&sz, txt, f, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+        if (sz.x <= w) return f;
+    }
+    return plain ? PLAIN[3] : nullptr;
+}
+
+static void refresh_others()
+{
+    const Game &g = session_game();
+    bool plain = false;      // the same kind of digits in every box
+    for (int i = 0; i < s_other_count; i++) {
+        char life[8];
+        snprintf(life, sizeof(life), "%d", g.player(s_others[i].player).life);
+        if (!others_font(life, s_others[i].w - 8, false)) plain = true;
+    }
+    for (int i = 0; i < s_other_count; i++) {
+        Other &o = s_others[i];
+        const Player &p = g.player(o.player);
+        const bool out = shows_out(o.player), active = turns_on() && g.turn_player() == o.player;
+        const lv_color_t col = out ? theme::player_dark(p.color) : theme::player(p.color);
+        if (theme::mono()) lv_obj_set_style_bg_color(o.box, theme::light() ? lv_color_hex(out ? 0xD8D8D8 : 0xFFFFFF) : lv_color_black(), 0);
+        else if (theme::outline()) lv_obj_set_style_bg_color(o.box, out ? lv_color_black() : theme::dark_tint(col), 0);
+        else theme::paint(o.box, col);
+        const int bw = active ? (o.w > 55 ? 3 : 2) : LV_MIN(theme::tile_frame_width(), 2);
+        lv_obj_set_style_border_color(o.box, active ? theme::active_frame() : out && theme::outline() ? theme::player_dark(p.color) : theme::tile_frame(p.color), 0);
+        lv_obj_set_style_border_width(o.box, bw, 0);
+        const int in = o.w - 2 * bw - 2;
+        char nm[NAME_LEN + 1];
+        lv_point_t sz;
+        snprintf(nm, sizeof(nm), "%s", p.name);
+        const char *num = "";      // second line
+        if (two_lines()) {
+            char *sp = strrchr(nm, ' ');
+            if (sp) { *sp = 0; num = p.name + (sp - nm) + 1; }
+        }
+        for (int len = (int)strlen(nm); len > 1; nm[--len] = 0) {   // a long name loses its end
+            lv_txt_get_size(&sz, nm, lv_obj_get_style_text_font(o.name, 0), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+            if (sz.x <= o.w - 1) break;
+        }
+        if (*num) lv_label_set_text_fmt(o.name, "%s\n%s", nm, num);
+        else lv_label_set_text(o.name, nm);
+        lv_obj_set_width(o.name, o.w);
+        if (two_lines()) lv_obj_set_style_text_line_space(o.name, -2, 0);
+        char life[8];
+        snprintf(life, sizeof(life), "%d", p.life);
+        const lv_font_t *f = others_font(life, plain ? in : o.w - 8, plain);
+        lv_obj_set_style_text_font(o.life, f, 0);
+        lv_obj_set_style_text_color(o.life, theme::outline() ? theme::num_color(col) : theme::text(), 0);
+        lv_label_set_text(o.life, life);
+        lv_obj_update_layout(o.box);
+        // Names at the same height in every box, the digits in the middle of what is left
+        lv_font_glyph_dsc_t zero;
+        const int dh = lv_font_get_glyph_dsc(f, &zero, '0', 0) ? (int)zero.box_h : 24;
+        const int nh = lv_obj_get_height(o.name), ih = lv_obj_get_height(o.box);
+        const int slot = 26, y = (ih - nh - 3 - slot) / 2 - bw;
+        lv_obj_align(o.name, LV_ALIGN_TOP_MID, 0, y);
+        const int lh = lv_font_get_line_height(f), top = lh - theme::digit_bottom_gap(f) - dh;
+        lv_obj_align(o.life, LV_ALIGN_TOP_MID, 0, y + nh + 3 + (slot - dh) / 2 - top);
+        lv_obj_align(o.out, LV_ALIGN_TOP_MID, 0, y + nh + 2);
+        if (out) { lv_obj_add_flag(o.life, LV_OBJ_FLAG_HIDDEN); lv_obj_clear_flag(o.out, LV_OBJ_FLAG_HIDDEN); }
+        else     { lv_obj_clear_flag(o.life, LV_OBJ_FLAG_HIDDEN); lv_obj_add_flag(o.out, LV_OBJ_FLAG_HIDDEN); }
+    }
+}
+
 static void refresh_undo()
 {
     if (!s_undo_btn) return;
@@ -1282,6 +1412,7 @@ void ui_refresh_player(int player)   // called after every change
 {
     for (int i = 0; i < s_tile_count; i++)
         if (s_tiles[i].player == player) refresh_tile(s_tiles[i]);
+    refresh_others();
     start_undo_timer();
     refresh_undo();
     ui_player_panel_refresh();
@@ -1290,6 +1421,7 @@ void ui_refresh_player(int player)   // called after every change
 void ui_refresh_all()
 {
     for (int i = 0; i < s_tile_count; i++) refresh_tile(s_tiles[i]);
+    refresh_others();
     refresh_undo();
     ui_player_panel_refresh();
 }
@@ -1587,6 +1719,7 @@ void ui_rebuild()
     s_bar_y = menu.y;
     center_points(menu, &undo);
     for (int i = 0; i < s_tile_count; i++) build_tile(scr, i, slots[i]);
+    build_others(scr);
     if (s_empty.x2) {
         lv_obj_t *e = lv_obj_create(scr);
         theme::plain(e);

@@ -1,4 +1,4 @@
-// Starting a game: how many players, their life, then how they sit around the board.
+// Starting a game: how many players, their life, what this board shows, then how they sit around it.
 #include "ui.h"
 #include "theme.h"
 #include "seats.h"
@@ -12,14 +12,19 @@ static lv_obj_t *s_page, *s_custom_lbl;
 static int       s_life, s_custom, s_players;   // s_players 0: only the seating of the game that is on
 static bool      s_commander;
 static bool      s_from_players;                    // started with "How many players?"
-static enum { AT_PLAYERS, AT_LIFE, AT_CUSTOM, AT_SEATS } s_at;   // the page on now
+static enum { AT_PLAYERS, AT_LIFE, AT_CUSTOM, AT_VIEW, AT_SEATS } s_at;   // the page on now
 static int       s_tiles;                           // tiles on this board, and whose they are
 static uint8_t   s_shown[MAX_PLAYERS];
 static bool      s_whole;                           // the new game shows everyone on this board
+static enum { SHOW_ALL, SHOW_FOCUS, SHOW_SINGLE } s_show;   // picked for the new game
+
+static void    (*s_link_done)();                  // picking for a linked board: go on here
+static uint8_t   s_colors[MAX_PLAYERS];             // the players' colors, by player
 
 static void show_players();
 static void show_life();
 static void show_custom();
+static void show_view();
 static void show_seats();
 static void back_cb(lv_event_t *);
 
@@ -87,7 +92,7 @@ static void picture(lv_obj_t *card, int layout, int w, int h, int y)
         const int x0 = st[i].x * w / 320, y0 = st[i].y * h / 480, x1 = (st[i].x + st[i].w) * w / 320, y1 = (st[i].y + st[i].h) * h / 480;
         const int tw = x1 - x0 - 2, th = y1 - y0 - 2;
         const bool empty = st[i].player < 0;
-        const lv_color_t c = empty ? theme::surface() : theme::player(session_game().player(s_shown[st[i].player]).color);
+        const lv_color_t c = empty ? theme::surface() : theme::player(s_colors[s_shown[st[i].player]]);
         lv_obj_t *t = part(box, x0 + 1, y0 + 1, tw, th, theme::rad(4), c, empty ? LV_OPA_50 : LV_OPA_COVER);
         if (!empty) person(t, tw / 2, th / 2, LV_MIN(LV_MIN(tw, th) * 7 / 10, 34), st[i].rot, theme::on(c));
     }
@@ -103,8 +108,10 @@ static void start_game()
     ui_start_close();
     ui_menu_close();
     ui_title_close();
-    if (s_whole && session_settings().view != (uint8_t)ViewMode::Table) {   // the seating picked is for the whole table
-        session_settings().view = (uint8_t)ViewMode::Table;
+    if (s_whole) {   // not linked: the view picked, All with one player
+        Settings &st = session_settings();
+        st.view = (uint8_t)(s_show == SHOW_ALL ? ViewMode::Table : ViewMode::Single);
+        if (s_show != SHOW_ALL) st.focus = s_show == SHOW_FOCUS;
         session_settings_changed();
     }
     session_new_game(f, players, life);
@@ -116,14 +123,24 @@ static void start_game()
 static void back_cb(lv_event_t *)
 {
     ui_sound_click();
-    if (s_at == AT_LIFE) show_players();
-    else if (s_at == AT_CUSTOM || (s_at == AT_SEATS && s_from_players)) show_life();
+    if (s_link_done) ui_start_close();       // the picked players are still below
+    else if (s_at == AT_LIFE) show_players();
+    else if (s_at == AT_SEATS && s_whole && s_players > 1) show_view();
+    else if (s_at == AT_CUSTOM || ((s_at == AT_VIEW || s_at == AT_SEATS) && s_from_players)) show_life();
     else ui_start_close();
+}
+
+static void link_done()
+{
+    void (*done)() = s_link_done;
+    ui_start_close();
+    done();
 }
 
 static void layout_cb(lv_event_t *e)
 {
     session_set_seating(s_tiles, (int)(intptr_t)lv_event_get_user_data(e));
+    if (s_link_done) { link_done(); return; }
     if (s_players) { start_game(); return; }
     ui_start_close();          // only the seating, from Settings > Game
     ui_menu_close();
@@ -161,7 +178,7 @@ static void life_cb(lv_event_t *e)
     const int life = LIFE[(intptr_t)lv_event_get_user_data(e)];
     if (life != s_life) s_commander = life >= 40;       // like in Settings > Game
     s_life = life;
-    show_seats();
+    show_view();
 }
 
 static void custom_cb(lv_event_t *) { ui_sound_click(); show_custom(); }
@@ -203,7 +220,7 @@ static void custom_ok_cb(lv_event_t *)
 {
     ui_sound_click();
     s_life = s_custom;
-    show_seats();
+    show_view();
 }
 
 static void show_custom()
@@ -228,6 +245,85 @@ static void show_custom()
     if (lv_color_brightness(theme::accent()) > 160) lv_obj_set_style_text_color(lv_obj_get_child(ok, 0), lv_color_black(), 0);   // like on the title page
 }
 
+static void view_cb(lv_event_t *e)
+{
+    s_show = (decltype(s_show))(intptr_t)lv_event_get_user_data(e);
+    if (s_link_done) {
+        session_settings().focus = s_show == SHOW_FOCUS;
+        session_settings_changed();
+        link_done();
+        return;
+    }
+    if (s_show != SHOW_ALL) { start_game(); return; }   // one player on the board: no seating
+    ui_sound_click();
+    show_seats();
+}
+
+// A small board showing the whole table, one player under the others, or one player.
+static void view_picture(lv_obj_t *card, int show)
+{
+    const int w = 74, h = 104;
+    lv_obj_t *box = part(card, 14, 11, w, h, 6, theme::light() ? lv_color_hex(0x707070) : lv_color_black());
+    auto tile = [&](int player, int x, int y, int tw, int th, int rot, int u) {
+        const lv_color_t c = theme::player(player % 8);
+        lv_obj_t *t = part(box, x + 1, y + 1, tw - 2, th - 2, theme::rad(4), c);
+        if (u) person(t, (tw - 2) / 2, (th - 2) / 2, u, rot, theme::on(c));
+    };
+    if (show == SHOW_ALL) {
+        seats::Seat st[seats::MAX_SEATS];
+        seats::Point menu;
+        const int k = session_seating(s_players) < seats::count(s_players) ? session_seating(s_players) : 0;
+        const int n = seats::get(s_players, k, st, &menu);
+        for (int i = 0; i < n; i++) {
+            if (st[i].player < 0) continue;
+            const int x0 = st[i].x * w / 320, y0 = st[i].y * h / 480, x1 = (st[i].x + st[i].w) * w / 320, y1 = (st[i].y + st[i].h) * h / 480;
+            tile(st[i].player, x0, y0, x1 - x0, y1 - y0, st[i].rot, LV_MIN(LV_MIN(x1 - x0, y1 - y0) * 6 / 10, 28));
+        }
+        return;
+    }
+    const int strip = show == SHOW_FOCUS ? 18 : 0, k = s_players - 1;
+    for (int i = 0; strip && i < k; i++) tile(i + 1, w * i / k, 0, w * (i + 1) / k - w * i / k, strip, 0, 0);
+    tile(0, 0, strip, w, h - strip - 12, 0, 40);
+    part(box, w / 2 - 4, h - 10, 8, 8, 4, theme::text_dim());
+}
+
+static void view_page();
+static void seats_page();
+
+// Only on a board that isn't linked: linked boards show the players picked there.
+static void show_view()
+{
+    uint8_t shown[MAX_PLAYERS];
+    s_show = SHOW_ALL;
+    if (s_players < 2 || link_view_players(s_players, shown)) { show_seats(); return; }
+    s_whole = true;
+    view_page();
+}
+
+static void view_page()
+{
+    s_at = AT_VIEW;
+    const int first = s_link_done ? 1 : 0;    // one player on a linked board: Focus or Single
+    lv_obj_t *p = page("What to show?");
+    static const char *const NAME[3] = {"Party", "Focus", "Single"};
+    static const char *const TEXT[3] = {"The whole table on this board", "Your player, and the others' life totals", "Only your player"};
+    const Settings &st = session_settings();
+    const int now = !first && st.view != (uint8_t)ViewMode::Single ? SHOW_ALL : st.focus ? SHOW_FOCUS : SHOW_SINGLE;
+    for (int i = first; i < 3; i++) {
+        lv_obj_t *b = theme::button(p, nullptr, 304, 128, view_cb, (void *)(intptr_t)i);
+        lv_obj_set_pos(b, 8, 66 + (i - first) * 136);
+        lv_obj_set_style_pad_all(b, 0, 0);
+        lv_obj_set_style_border_width(b, 0, 0);
+        if (i == now) mark(b);
+        view_picture(b, i);
+        lv_obj_t *l = theme::label(b, NAME[i], &lv_font_montserrat_24, theme::text());
+        lv_obj_set_pos(l, 106, 28);
+        l = theme::label(b, TEXT[i], &lv_font_montserrat_14, theme::text_dim());
+        lv_obj_set_width(l, 184);
+        lv_obj_set_pos(l, 106, 62);
+    }
+}
+
 // Skipped with one tile on this board: nothing to choose.
 static void show_seats()
 {
@@ -243,6 +339,12 @@ static void show_seats()
         else ui_start_close();
         return;
     }
+    for (int i = 0; i < MAX_PLAYERS; i++) s_colors[i] = session_game().player(i).color;
+    seats_page();
+}
+
+static void seats_page()
+{
     s_at = AT_SEATS;
     lv_obj_t *p = page("Who sits where?");
     const int k = seats::count(s_tiles), now = session_seating(s_tiles) < k ? session_seating(s_tiles) : 0;
@@ -261,8 +363,20 @@ static void show_seats()
     }
 }
 
+void ui_start_link(const uint8_t *who, const uint8_t *colors, int count, int players, void (*done)())
+{
+    s_link_done = done;
+    s_players = players;
+    s_tiles = count;
+    for (int i = 0; i < count; i++) s_shown[i] = who[i];
+    for (int i = 0; i < players; i++) s_colors[i] = colors[i];
+    if (count > 1) seats_page();
+    else view_page();
+}
+
 void ui_start_new(int life, bool commander)
 {
+    s_link_done = nullptr;
     s_life = life;
     s_commander = commander;
     s_from_players = true;
@@ -271,15 +385,17 @@ void ui_start_new(int life, bool commander)
 
 void ui_start_players(int players, int life, bool commander)
 {
+    s_link_done = nullptr;
     s_players = players;
     s_life = life;
     s_commander = commander;
     s_from_players = false;
-    show_seats();
+    show_view();
 }
 
 void ui_seating_open()
 {
+    s_link_done = nullptr;
     s_players = 0;
     s_from_players = false;
     show_seats();

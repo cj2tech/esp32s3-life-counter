@@ -18,6 +18,8 @@ static lv_obj_t *s_name_ta;         // name page: the typed name
 static Page      s_page = PG_NONE;
 static uint8_t   s_pick_code;          // game picked on the Join page
 static uint8_t   s_pick_mask;          // "pick this board's players" selection
+enum Pick : uint8_t { PK_MENU, PK_FOCUS, PK_LIST };
+static Pick      s_pick;               // PG_SEAT step: the choices, the one player for Focus mode, or up to four players
 static lv_obj_t *s_chip;
 static lv_obj_t *s_chip2;            // right half of the chip, the other side of the menu button
 static uint32_t  s_chip_full_until;
@@ -37,6 +39,7 @@ static void back_cb(lv_event_t *)
     case PG_JOIN: link_stop(); show(PG_START); break;
     case PG_NAME: s_name_ta = nullptr; ui_link_close(); ui_link_open(); break;
     case PG_SEAT:
+        if (s_pick != PK_MENU) { s_pick = PK_MENU; show(PG_SEAT); break; }   // back to the choices
         if (link_status() == LinkStatus::Hosting) show(link_started() ? PG_HOST : PG_LOBBY);
         else if (link_waiting()) show(PG_WAIT);
         else if (link_is_client()) show(PG_JOINED);
@@ -234,8 +237,8 @@ static void code_card(lv_obj_t *p, const char *line1, const char *line2)
 
 // ---------------------------------------------------------------- pages
 
-static void host_cb(lv_event_t *) { ui_sound_up(); link_host_start(); s_pick_mask = 0; show(PG_SEAT); }
-static void my_players_cb(lv_event_t *) { ui_sound_click(); s_pick_mask = 0; show(PG_SEAT); }
+static void host_cb(lv_event_t *) { ui_sound_up(); link_host_start(); s_pick_mask = 0; s_pick = PK_MENU; show(PG_SEAT); }
+static void my_players_cb(lv_event_t *) { ui_sound_click(); s_pick_mask = 0; s_pick = PK_MENU; show(PG_SEAT); }
 static void join_cb(lv_event_t *) { ui_sound_click(); link_search_start(); show(PG_JOIN); }
 static void done_cb(lv_event_t *) { ui_sound_click(); ui_link_close(); ui_menu_close(); }
 static void stop_cb(lv_event_t *) { ui_sound_down(); link_stop(); show(PG_START); }
@@ -299,13 +302,15 @@ static void build_start()
 }
 
 // "Player 1, Player 2" or "Whole table"; with the view name for a share.
-static void share_text(char *buf, size_t n, uint8_t mask)
+static void share_text(char *buf, size_t n, uint8_t mask, bool self)
 {
     const Game &g = session_game();
     int k = __builtin_popcount(mask);
     if (!mask || k >= g.num_players()) { snprintf(buf, n, "Whole table"); return; }
     static const char *const VIEWS[5] = {"", "Single", "Duo", "Trio", "Quad"};
-    int o = snprintf(buf, n, "%s: ", k <= 4 ? VIEWS[k] : "");
+    int o = 0;
+    if (k == 1 && self) o = snprintf(buf, n, "%s: ", session_settings().focus ? "Focus" : "Single");
+    else if (k > 1) o = snprintf(buf, n, "%s: ", k <= 4 ? VIEWS[k] : "");   // one player on another board: Single or Focus isn't known here
     bool first = true;
     for (int i = 0; i < g.num_players() && o < (int)n; i++)
         if (mask & (1 << i)) {
@@ -348,7 +353,7 @@ static void board_rows(lv_obj_t *b)
         l = theme::label(r, lb.want == LINK_W_AUTO ? "Shared out" : lb.want == LINK_W_CENTER ? "Center screen" : "Picked",
                          &lv_font_montserrat_14, lb.want == LINK_W_AUTO ? theme::good() : theme::text_dim());
         lv_obj_align(l, LV_ALIGN_TOP_RIGHT, -12, 8);
-        share_text(buf, sizeof buf, lb.mask);
+        share_text(buf, sizeof buf, lb.mask, lb.self);
         l = theme::label(r, buf, &lv_font_montserrat_14, theme::text_dim());
         lv_label_set_long_mode(l, LV_LABEL_LONG_DOT);
         lv_obj_set_width(l, 270);
@@ -381,6 +386,7 @@ static void game_cb(lv_event_t *e)
     ui_sound_click();
     s_pick_code = f->code;
     s_pick_mask = 0;
+    s_pick = PK_MENU;
     show(PG_SEAT);
 }
 
@@ -446,7 +452,22 @@ static void choose(uint8_t want, uint8_t mask)
 
 static void join_auto_cb(lv_event_t *) { choose(LINK_W_AUTO, 0); }
 static void join_center_cb(lv_event_t *) { choose(LINK_W_CENTER, 0); }
-static void join_picked_cb(lv_event_t *) { if (s_pick_mask) choose(LINK_W_MANUAL, s_pick_mask); }
+static void set_focus(uint8_t on)
+{
+    if (session_settings().focus == on) return;
+    session_settings().focus = on;
+    session_settings_changed();
+}
+static void picked_done() { choose(LINK_W_MANUAL, s_pick_mask); }
+static void next_cb(lv_event_t *);
+// Focus mode: one player here, with the others' life totals above.
+static void focus_cb(lv_event_t *) { ui_sound_click(); s_pick_mask = 0; s_pick = PK_FOCUS; show(PG_SEAT); }
+static void list_cb(lv_event_t *) { ui_sound_click(); s_pick_mask = 0; s_pick = PK_LIST; show(PG_SEAT); }
+static void focus_tile_cb(lv_event_t *e)
+{
+    set_focus(1);
+    choose(LINK_W_MANUAL, (uint8_t)(1 << (int)(uintptr_t)lv_event_get_user_data(e)));
+}
 
 static LinkGame s_own;   // the picker's data from this board's own game
 
@@ -484,6 +505,40 @@ static void pick_tile_cb(lv_event_t *e)
     lv_obj_scroll_to_y(s_body, y, LV_ANIM_OFF);
 }
 
+// Small drawing of Focus mode in a button's icon: three totals over one big tile.
+static void focus_icon(lv_obj_t *btn)
+{
+    lv_obj_t *ic = lv_obj_get_child(btn, 0);
+    lv_obj_set_height(ic, 38);
+    for (int i = 0; i < 4; i++) {
+        lv_obj_t *o = lv_obj_create(ic);
+        theme::plain(o);
+        lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_size(o, i < 3 ? 10 : 34, i < 3 ? 9 : 26);
+        lv_obj_set_pos(o, i < 3 ? 2 + i * 12 : 2, i < 3 ? 0 : 12);
+        lv_obj_set_style_radius(o, theme::rad(i < 3 ? 2 : 4), 0);
+        lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_color(o, theme::text(), 0);
+    }
+}
+
+// On to how the picked players sit, or Focus or Single for one player.
+static void next_cb(lv_event_t *)
+{
+    const LinkGame *f = picked();
+    if (!f || !s_pick_mask) return;
+    ui_sound_click();
+    const int n = f->num_players;
+    if (n < 2) { picked_done(); return; }
+    uint8_t who[MAX_PLAYERS];     // the same order as link_view_players()
+    int start = 0, cnt = 0;
+    for (int i = 0; i < n; i++)
+        if ((s_pick_mask & (1 << i)) && !(s_pick_mask & (1 << ((i + n - 1) % n)))) { start = i; break; }
+    for (int j = 0; j < n; j++)
+        if (s_pick_mask & (1 << (start + j) % n)) who[cnt++] = (uint8_t)((start + j) % n);
+    ui_start_link(who, f->colors, cnt, n, picked_done);
+}
+
 static void build_seat()
 {
     const LinkGame *f = picked();
@@ -494,11 +549,18 @@ static void build_seat()
         text(b, "That game is gone. Go back and pick another one.", &lv_font_montserrat_16, theme::text_dim());
         return;
     }
-    text(b, "Which players are at this board?", &lv_font_montserrat_18, theme::text());
-    big_btn(b, LV_SYMBOL_SHUFFLE, "Share players out", "Split the players evenly between the boards", 72, true, join_auto_cb);
-    big_btn(b, LV_SYMBOL_EYE_OPEN, "No players", "Just show the whole table, like a center screen", 72, false, join_center_cb);
-    section(b, "OR PICK PLAYERS (UP TO 4)");
     int n = f->num_players, rows = (n + 1) / 2;
+    if (s_pick == PK_MENU) {
+        text(b, "Which players are at this board?", &lv_font_montserrat_18, theme::text());
+        big_btn(b, LV_SYMBOL_SHUFFLE, "Share players out", "Split the players evenly between the boards", 72, true, join_auto_cb);
+        if (n > 1)
+            focus_icon(big_btn(b, "", "Focus mode", "One player, plus the others' life totals", 72, false, focus_cb));
+        big_btn(b, LV_SYMBOL_EYE_OPEN, "No players", "Just show the whole table, like a center screen", 72, false, join_center_cb);
+        big_btn(b, LV_SYMBOL_LIST, "Pick players", "Choose who is at this board, up to 4", 72, false, list_cb);
+        return;
+    }
+    text(b, s_pick == PK_FOCUS ? "Which player is at this board?" : "Which players are at this board?", &lv_font_montserrat_18, theme::text());
+    text(b, s_pick == PK_FOCUS ? "The other players' life totals show above." : "Pick up to 4.", &lv_font_montserrat_14, theme::text_dim());
     int th = 58;
     lv_obj_t *grid = lv_obj_create(b);
     theme::plain(grid);
@@ -524,18 +586,18 @@ static void build_seat()
         lv_color_t tc = taken ? theme::text_dim() : theme::outline() ? theme::num_color(pc) : theme::on(pc);
         lv_obj_t *l = theme::label(t, f->names[i], &lv_font_montserrat_16, tc);
         lv_obj_align(l, LV_ALIGN_CENTER, 0, -11);   // centered pair: borders (outline themes) keep it centered
-        lv_obj_t *s2 = theme::label(t, taken ? "Taken" : on ? LV_SYMBOL_OK "  This board" : "Tap to add",
+        lv_obj_t *s2 = theme::label(t, taken ? "Taken" : on ? LV_SYMBOL_OK "  This board" : s_pick == PK_FOCUS ? "Tap to choose" : "Tap to add",
                                     &lv_font_montserrat_14, tc);
         lv_obj_align(s2, LV_ALIGN_CENTER, 0, 12);
         if (!taken) {
             lv_obj_add_flag(t, LV_OBJ_FLAG_CLICKABLE);
             touch_guard(t);
-            lv_obj_add_event_cb(t, pick_tile_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
+            lv_obj_add_event_cb(t, s_pick == PK_FOCUS ? focus_tile_cb : pick_tile_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)i);
         }
     }
+    if (s_pick == PK_FOCUS) return;   // tapping the player is the choice
     int k = __builtin_popcount(s_pick_mask);
-    static const char *const VIEWS[5] = {"Pick players above", "Use them: Single", "Use them: Duo", "Use them: Trio", "Use them: Quad"};
-    lv_obj_t *jb = theme::button(b, VIEWS[k], lv_pct(100), 48, join_picked_cb, nullptr);
+    lv_obj_t *jb = theme::button(b, k ? "Next" : "Pick players above", lv_pct(100), 48, next_cb, nullptr);
     if (k) theme::set_fill(jb, theme::accent());
     else lv_obj_set_style_text_color(jb, theme::text_dim(), 0);
 }
@@ -656,7 +718,7 @@ static void build_wait()
     LinkBoard me;
     for (int i = 0; link_board(i, &me); i++)
         if (me.self) {
-            share_text(sh, sizeof sh, me.mask);
+            share_text(sh, sizeof sh, me.mask, true);
             char line[80];
             snprintf(line, sizeof line, "This board: %s", sh);
             text(b, line, &lv_font_montserrat_16, theme::text());
@@ -1028,7 +1090,7 @@ static void link_timer_cb(lv_timer_t *)
                    (s_page == PG_LOBBY && (ev & (LINK_EV_STATUS | LINK_EV_STATE))) ||
                    (s_page == PG_WAIT && (ev & LINK_EV_STATUS)) ||
                    (s_page == PG_JOIN && (ev & LINK_EV_FOUND)) ||
-                   (s_page == PG_SEAT && (ev & LINK_EV_FOUND)) ||
+                   (s_page == PG_SEAT && !ui_start_is_open() && (ev & LINK_EV_FOUND)) ||
                    (s_page == PG_JOINED && (ev & LINK_EV_STATUS))) {
             lv_coord_t y = s_body ? lv_obj_get_scroll_y(s_body) : 0;
             show(s_page);

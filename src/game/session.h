@@ -25,7 +25,7 @@ struct Settings {
     uint8_t  group;          // Trio/Quad: bit per player shown (0 = local player and the next ones)
     uint8_t  link_mask;      // LINK_W_MANUAL: the players picked
     uint8_t  link_off;       // 1: Sync switched off (radio never starts)
-    uint8_t  reserved2;
+    uint8_t  focus;          // Single view: also show the other players' life totals (was reserved, 0)
     char     board_name[12]; // shown to the table for this board's players ("" = "Player")
 };
 
