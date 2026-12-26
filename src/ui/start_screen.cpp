@@ -15,6 +15,7 @@ static bool      s_from_players;                    // started with "How many pl
 static enum { AT_PLAYERS, AT_LIFE, AT_CUSTOM, AT_SEATS } s_at;   // the page on now
 static int       s_tiles;                           // tiles on this board, and whose they are
 static uint8_t   s_shown[MAX_PLAYERS];
+static bool      s_whole;                           // the new game shows everyone on this board
 
 static void show_players();
 static void show_life();
@@ -102,6 +103,10 @@ static void start_game()
     ui_start_close();
     ui_menu_close();
     ui_title_close();
+    if (s_whole && session_settings().view != (uint8_t)ViewMode::Table) {   // the seating picked is for the whole table
+        session_settings().view = (uint8_t)ViewMode::Table;
+        session_settings_changed();
+    }
     session_new_game(f, players, life);
     ui_rebuild();
     ui_sound_up();
@@ -228,6 +233,10 @@ static void show_seats()
 {
     const int n = s_players ? s_players : session_game().num_players();
     s_tiles = link_view_players(n, s_shown);
+    // Not linked: a new game is for everyone at this board, also when a view with
+    // fewer players was on (Single is left behind by linked boards, too).
+    s_whole = !s_tiles && s_players;
+    if (s_whole) for (int i = 0; i < n; i++) s_shown[s_tiles++] = (uint8_t)i;
     if (!s_tiles) s_tiles = session_view_players(s_shown, n);
     if (s_tiles < 2) {
         if (s_players) start_game();
