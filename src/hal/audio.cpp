@@ -301,7 +301,7 @@ static const SoundSet SETS[] = {
     // Bubblegum: twinkly music box
     {V_BOX,   {{1319, 70}, {1568, 70}, {2093, 70}, {2637, 70}, {2093, 70}, {2637, 70}, {3136, 450}}, {{2637, 15}},
               {{2093, 40}}, {{1568, 40}}, {{3136, 90}, {2637, 90}, {0, 120}}, 3},
-    // Hi-Contrast: crisp, bright pure tones
+    // Light: crisp, bright pure tones
     {V_SINE,  {{880, 100}, {1175, 100}, {1760, 220}}, {{2400, 15}}, {{1568, 20}}, {{988, 20}},
               {{2093, 100}, {0, 80}}, 3},
     // Dark: soft, low, muted tones

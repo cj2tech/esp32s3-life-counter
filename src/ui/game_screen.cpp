@@ -1045,7 +1045,7 @@ static void refresh_tile(Tile &t)
     if (t.shown_out != (int)out) {
         t.shown_out = out;
         // Outline look: a very dark tint of the player color (black when out)
-        lv_obj_set_style_bg_color(t.box, theme::mono() ? (theme::light() ? lv_color_hex(out ? 0xD8D8D8 : 0xFFFFFF) : lv_color_black())   // pure white / black (user)
+        lv_obj_set_style_bg_color(t.box, theme::mono() ? (theme::light() ? lv_color_hex(out ? 0xDFDFDF : 0xFFFFFF) : lv_color_black())   // pure white / black (user)
                                        : theme::outline() ? (out ? lv_color_black() : theme::dark_tint(theme::player(p.color)))
                                        : out ? theme::player_dark(p.color) : theme::player(p.color), 0);
         if (!theme::outline()) theme::paint(t.box, out ? theme::player_dark(p.color) : theme::player(p.color));
@@ -1347,7 +1347,7 @@ static void refresh_others()
         const Player &p = g.player(o.player);
         const bool out = shows_out(o.player), active = turns_on() && g.turn_player() == o.player;
         const lv_color_t col = out ? theme::player_dark(p.color) : theme::player(p.color);
-        if (theme::mono()) lv_obj_set_style_bg_color(o.box, theme::light() ? lv_color_hex(out ? 0xD8D8D8 : 0xFFFFFF) : lv_color_black(), 0);
+        if (theme::mono()) lv_obj_set_style_bg_color(o.box, theme::light() ? lv_color_hex(out ? 0xDFDFDF : 0xFFFFFF) : lv_color_black(), 0);
         else if (theme::outline()) lv_obj_set_style_bg_color(o.box, out ? lv_color_black() : theme::dark_tint(col), 0);
         else theme::paint(o.box, col);
         const int bw = active ? (o.w > 55 ? 3 : 2) : LV_MIN(theme::tile_frame_width(), 2);

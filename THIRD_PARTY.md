@@ -22,7 +22,7 @@ which also lists their copyright holders.
 
 | Font | Used for |
 |---|---|
-| Montserrat | Menus and text, Modern and Hi-Contrast numbers |
+| Montserrat | Menus and text, Modern numbers |
 | Righteous | Retro numbers |
 | Press Start 2P | Arcade numbers |
 | Orbitron | Neon Wave numbers |
@@ -31,7 +31,7 @@ which also lists their copyright holders.
 | Outfit | Glass numbers |
 | Poppins | Gradient numbers |
 | Fredoka | Bubblegum numbers |
-| Inter | Dark numbers |
+| Inter | Light and Dark numbers |
 
 ## Icons
 

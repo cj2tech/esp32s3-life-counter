@@ -96,7 +96,7 @@ static const DieLook DICE[theme::NUM_THEMES] = {
     {0x8CC4F0, 0x8CC4F0, 0xEAF6FF, 0xFFFFFF, 0x2E5C9E},   // Glass: light top, deep bottom
     {0xFF5FA8, 0xFF5FA8, 0xFFFFFF, 0xFFFFFF, 0x6A2DE2},   // Gradient: pink to violet
     {0xFF6FB5, 0xFF9CCE, 0xFFF0F8, 0x7A1450, 0},          // Bubblegum: candy pink
-    {0xFFFFFF, 0xFFFFFF, 0x000000, 0x000000, 0},          // Hi-Contrast: black on white
+    {0xEFEFEF, 0xEFEFEF, 0x000000, 0x000000, 0},          // Light: black on white
     {0x141414, 0x141414, 0xFFFFFF, 0xFFFFFF, 0},          // Dark: white on black
 };
 
@@ -112,7 +112,7 @@ static const CoinLook COINS[theme::NUM_THEMES][2] = {
     {{0x8CC4F0, 0xEAF6FF, 0xFFFFFF, 0x2E5C9E}, {0xB8A0F0, 0xF2ECFF, 0xFFFFFF, 0x5A3C9E}},    // Glass: blue / violet
     {{0xFF5FA8, 0xFFFFFF, 0xFFFFFF, 0x6A2DE2}, {0x00C2D8, 0xFFFFFF, 0xFFFFFF, 0x3A4CE0}},    // Gradient: pink-violet / cyan-blue
     {{0xFF9CCE, 0xFFF0F8, 0x7A1450, 0}, {0x8FE8C8, 0xF0FFF8, 0x145A46, 0}},                  // Bubblegum: pink / mint
-    {{0xFFFFFF, 0x000000, 0x000000, 0}, {0x000000, 0x000000, 0xFFFFFF, 0}},                  // Hi-Contrast: white / black
+    {{0xEFEFEF, 0x000000, 0x000000, 0}, {0x171717, 0x757575, 0xFFFFFF, 0}},                  // Light: white / black
     {{0x141414, 0xFFFFFF, 0xFFFFFF, 0}, {0xE8E8E8, 0x8A8A8A, 0x000000, 0}},                  // Dark: black / white
 };
 

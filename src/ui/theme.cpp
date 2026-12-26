@@ -105,7 +105,6 @@ BONES_IMG(code) BONES_IMG_A(code)
 BONES_IMG(glass)
 BONES_IMG(grad) BONES_IMG_A(grad)
 BONES_IMG(candy) BONES_IMG_A(candy)
-BONES_IMG(hc)
 BONES_IMG(dark)
 
 namespace theme {
@@ -165,10 +164,11 @@ static const Palette PALETTES[NUM_THEMES] = {
     {"Bubblegum", 0x2A0F24, 0x3A1733, 0x5A2550, 0xFFF0F8, 0xE0A8CC, 0xFF6FB5, 0x7FE3B8, 0xFF5C8A, 0xC6F06B,
      {0xFF5C9D, 0x8E7CFF, 0x3CC9A8, 0xC86BFA, 0xFF9E6B, 0x56C2F0, 0xF25FD0, 0xE8B83A}, 200, 3, 0, 55,
      false, false, 0, 0, false, 0, 0x45123A},
-    // High Contrast: white boxes, black outlines and black numbers, yellow accent
-    {"Hi-Contrast", 0xFFFFFF, 0xFFFFFF, 0xE6E6E6, 0x000000, 0x3C3C3C, 0xFFC800, 0x007A2E, 0xC8001E, 0x2E7D00,
-     {0xE0203C, 0x1E5BD8, 0x109A4A, 0x7A3CD0, 0xE07A10, 0x0E8CA0, 0xD02A90, 0xB89A00}, 80, OUTLINE_W, 0x000000, 0,
-     true, false, 0x000000, 0xFFFFFF, false, 0, 0, true, 0x000000, 34, 0x000000, LV_OPA_10},
+    // Light: Dark turned around (user). White boxes, black outlines and numbers, grays
+    // (grays ending in 7 or F have no color cast on the 16-bit screen)
+    {"Light", 0xFFFFFF, 0xEFEFEF, 0xDFDFDF, 0x000000, 0x575757, 0xAFAFAF, 0x007A2E, 0xC8001E, 0x2E7D00,
+     {0xE0203C, 0x1E5BD8, 0x109A4A, 0x7A3CD0, 0xE07A10, 0x0E8CA0, 0xD02A90, 0xB89A00}, 100, 3, 0x000000, 0,
+     true, false, 0x000000, 0xEFEFEF, false, 0, 0, true, 0x000000, 1, 0x000000, LV_OPA_10},
     // Dark: black boxes, white outlines and white numbers, gray accent
     {"Dark", 0x000000, 0x0E0E0E, 0x262626, 0xFFFFFF, 0x9A9A9A, 0x6A6A6A, 0x5BD68A, 0xFF5A5A, 0x9BE15D,
      {0xE0203C, 0x2F6FE0, 0x18A050, 0x8A4CE0, 0xE08A20, 0x10A0B0, 0xD03A9A, 0xC0A010}, 100, 3, 0xFFFFFF, 0,
@@ -322,7 +322,7 @@ lv_color_t tile_frame(int i)
 // Retro = Righteous, Arcade = Press Start 2P, Neon Wave = Orbitron Bold,
 // Fantasy = Cinzel Bold, Code Rain = Share Tech Mono,
 // Glass = Outfit Light, Gradient = Poppins Bold, Bubblegum = Fredoka SemiBold,
-// Contrast = Montserrat ExtraBold, Dark = Inter SemiBold. Generated with lv_font_conv, glyphs + - 0-9 only.
+// Light and Dark = Inter SemiBold. Generated with lv_font_conv, glyphs + - 0-9 only.
 static const int NUM_SIZES[] = {24, 28, 32, 36, 40, 48, 64, 96, 140};
 #define NUM_SET(t) {&font_num_##t##_24, &font_num_##t##_28, &font_num_##t##_32, &font_num_##t##_36, &font_num_##t##_40, \
                     &font_num_##t##_48, &font_num_##t##_64, &font_num_##t##_96, &font_num_##t##_140}
@@ -330,7 +330,7 @@ static const lv_font_t *const NUM_FONTS[NUM_THEMES][9] = {
     {&lv_font_montserrat_24, &lv_font_montserrat_28, &lv_font_montserrat_32, &lv_font_montserrat_36, &lv_font_montserrat_40,
      &lv_font_montserrat_48, &font_life_64, &font_life_96, &font_life_140},
     NUM_SET(retro), NUM_SET(arcade), NUM_SET(neon), NUM_SET(fantasy), NUM_SET(code),
-    NUM_SET(glass), NUM_SET(grad), NUM_SET(candy), NUM_SET(hc), NUM_SET(dark),
+    NUM_SET(glass), NUM_SET(grad), NUM_SET(candy), NUM_SET(dark), NUM_SET(dark),   // Light has the same numbers as Dark
 };
 
 const lv_font_t *num_font(int px)
@@ -451,7 +451,7 @@ static const lv_img_dsc_t *const BONES_MAIN[NUM_THEMES][4] = {   // theme order,
     BONES(glass),
     BONES(grad),
     BONES(candy),
-    BONES(hc),
+    BONES(dark),   // Light: the same as Dark
     BONES(dark),
 };
 static const lv_img_dsc_t *const BONES_ACCENT[NUM_THEMES][4] = {

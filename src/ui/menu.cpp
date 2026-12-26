@@ -39,11 +39,25 @@ static int btn_of_view(const Settings &st)
 
 // ---------------------------------------------------------------- helpers
 
-static lv_obj_t *section(lv_obj_t *parent, const char *title)
+// A titled box around one group of settings (user). Its controls go in the
+// object this returns; they have SECTION_W pixels.
+static constexpr int SECTION_PAD = 7, SECTION_W = 300 - 2 * (SECTION_PAD + 1);
+static lv_obj_t *section(lv_obj_t *page, const char *title)
 {
-    lv_obj_t *l = theme::label(parent, title, &lv_font_montserrat_14, theme::text_dim());
-    lv_obj_set_style_pad_top(l, 6, 0);
-    return l;
+    lv_obj_t *box = lv_obj_create(page);
+    theme::plain(box);
+    lv_obj_set_size(box, lv_pct(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(box, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_row(box, 6, 0);
+    lv_obj_set_style_pad_hor(box, SECTION_PAD, 0);
+    lv_obj_set_style_pad_ver(box, 8, 0);
+    lv_obj_set_style_radius(box, theme::rad(12), 0);
+    lv_obj_set_style_bg_color(box, theme::bg(), 0);
+    lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(box, 1, 0);
+    lv_obj_set_style_border_color(box, lv_color_mix(theme::text_dim(), theme::surface(), 110), 0);
+    theme::label(box, title, &lv_font_montserrat_14, theme::text_dim());
+    return box;
 }
 
 static lv_obj_t *row(lv_obj_t *parent, int h)
@@ -403,7 +417,8 @@ static void build_game_tab(lv_obj_t *tab)
     lv_obj_set_flex_grow(ng, 1);
     theme::set_fill(ng, theme::accent());
 
-    section(tab, "VIEW");
+    lv_obj_t *page = tab;
+    tab = section(page, "VIEW");
     lv_obj_t *vm = lv_btnmatrix_create(tab);
     lv_btnmatrix_set_map(vm, (const char **)VIEW_MAP);
     lv_btnmatrix_set_btn_ctrl_all(vm, LV_BTNMATRIX_CTRL_CHECKABLE | LV_BTNMATRIX_CTRL_CLICK_TRIG);
@@ -422,18 +437,19 @@ static void build_game_tab(lv_obj_t *tab)
 
     s_seat_btn = theme::button(tab, "Change seating", lv_pct(100), 48, seating_cb, nullptr);
 
-    section(tab, "STARTING LIFE TOTAL");
+    tab = section(page, "STARTING LIFE TOTAL");
     r = row(tab, 50);
     for (int i = 0; i < 3; i++) {
         char t[4];
         snprintf(t, sizeof(t), "%d", LIFE_CHOICES[i]);
-        s_fmt_btns[i] = theme::button(r, t, 64, 46, life_choice_cb, (void *)(uintptr_t)i);
+        s_fmt_btns[i] = theme::button(r, t, 10, 46, life_choice_cb, (void *)(uintptr_t)i);
         lv_obj_set_style_text_font(lv_obj_get_child(s_fmt_btns[i], 0), &lv_font_montserrat_20, 0);
     }
-    s_fmt_btns[3] = theme::button(r, "Custom", 90, 46, custom_cb, nullptr);
+    s_fmt_btns[3] = theme::button(r, "Custom", 10, 46, custom_cb, nullptr);
     lv_obj_set_style_text_font(lv_obj_get_child(s_fmt_btns[3], 0), &lv_font_montserrat_18, 0);
+    for (int i = 0; i < 4; i++) lv_obj_set_flex_grow(s_fmt_btns[i], i < 3 ? 2 : 3);
 
-    section(tab, "PLAYERS");
+    tab = section(page, "PLAYERS");
     lv_obj_t *pm = lv_btnmatrix_create(tab);
     lv_btnmatrix_set_map(pm, (const char **)PLAYER_MAP);
     lv_btnmatrix_set_btn_ctrl_all(pm, LV_BTNMATRIX_CTRL_CHECKABLE | LV_BTNMATRIX_CTRL_CLICK_TRIG);
@@ -443,11 +459,11 @@ static void build_game_tab(lv_obj_t *tab)
     style_btnm(pm);
     lv_obj_add_event_cb(pm, players_cb, LV_EVENT_VALUE_CHANGED, nullptr);
 
-    section(tab, "RULES");
+    tab = section(page, "RULES");
     s_cmd_sw = switch_row(tab, "Commander damage", s_pending_format, cmd_sw_cb);
     refresh_format_btns();
     switch_row(tab, "Commander damage also lowers life", g.state().cmd_dmg_hits_life, cmd_life_cb);
-    build_turn_rows(tab);
+    build_turn_rows(page);
 
     refresh_view_rows();
 }
@@ -561,10 +577,10 @@ static void alert_mins_cb(lv_event_t *e)
 }
 
 // Turn tracker, timer and time alert (at the end of the Game tab)
-static void build_turn_rows(lv_obj_t *tab)
+static void build_turn_rows(lv_obj_t *page)
 {
     const Settings &st = session_settings();
-    section(tab, "TURNS");
+    lv_obj_t *tab = section(page, "TURNS");
     static const char *const TURN_TEXT[3] = {"Turn tracker", "Turn timer", "Time alert"};
     static const uint8_t TURN_BIT[3] = {TURNS_ON, TURNS_TIMER, TURNS_ALERT};
     for (int i = 0; i < 3; i++) {
@@ -820,12 +836,13 @@ static void build_settings_tab(lv_obj_t *tab)
 {
     const Settings &st = session_settings();
     theme::button(tab, "Return to Title", lv_pct(100), 48, title_cb, nullptr);
-    section(tab, "SOUND");
+    lv_obj_t *page = tab;
+    tab = section(page, "SOUND");
     switch_row(tab, "Button sounds", st.sound, sound_cb);
     slider_row(tab, "Volume", st.volume, 0, volume_cb);
-    section(tab, "SCREEN");
+    tab = section(page, "SCREEN");
     slider_row(tab, "Brightness", st.brightness, 5, bright_cb);
-    section(tab, "UNDO");
+    tab = section(page, "UNDO");
     lv_obj_t *ur = row(tab, 48);
     theme::label(ur, "Undo button shows for", &lv_font_montserrat_16, theme::text());
     lv_obj_t *ud = lv_dropdown_create(ur);
@@ -842,25 +859,27 @@ static void build_settings_tab(lv_obj_t *tab)
         if (UNDO_CHOICES[i] == cur) sel = i;
     lv_dropdown_set_selected(ud, sel);
     lv_obj_add_event_cb(ud, undo_time_cb, LV_EVENT_VALUE_CHANGED, nullptr);
-    section(tab, "DEVICE");
+    tab = section(page, "DEVICE");
     build_battery_row(tab);
 #if SHOW_THEME_PICKER
-    section(tab, "THEME");
+    tab = section(page, "THEME");
     lv_obj_t *tr = lv_obj_create(tab);
     theme::plain(tr);
     lv_obj_set_size(tr, lv_pct(100), LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(tr, LV_FLEX_FLOW_ROW_WRAP);
-    lv_obj_set_style_pad_gap(tr, 6, 0);
+    lv_obj_set_style_pad_gap(tr, 4, 0);
     for (int i = 0; i < theme::NUM_THEMES; i++) {
         bool on = i == theme::current();
-        lv_obj_t *b = theme::button(tr, nullptr, 96, 44, theme_cb, (void *)(uintptr_t)i);
+        lv_obj_t *b = theme::button(tr, nullptr, (SECTION_W - 2 * 4) / 3, 44, theme_cb, (void *)(uintptr_t)i);
         lv_obj_set_style_bg_color(b, theme::preview_bg(i), 0);   // each button in its own theme's colors
         lv_obj_set_style_border_color(b, theme::preview_accent(i), 0);
         lv_obj_set_style_border_width(b, on ? 3 : 0, 0);
-        lv_obj_t *l = theme::label(b, theme::name(i), &lv_font_montserrat_14, theme::preview_accent(i));   // 14: "Bubblegum" fits
+        lv_obj_t *l = theme::label(b, theme::name(i), &lv_font_montserrat_14, theme::preview_accent(i));
+        if (i == theme::THEME_CANDY) lv_obj_set_style_text_letter_space(l, -1, 0);   // "Bubblegum" is the widest name
         lv_obj_center(l);
     }
 #endif
+    tab = page;
     lv_obj_t *ab = theme::button(tab, nullptr, lv_pct(100), 48, about_cb, nullptr);
     lv_obj_align(theme::label(ab, "About", &lv_font_montserrat_16, theme::text()), LV_ALIGN_LEFT_MID, 10, 0);
     lv_obj_align(theme::label(ab, LV_SYMBOL_RIGHT, &lv_font_montserrat_16, theme::text_dim()), LV_ALIGN_RIGHT_MID, -10, 0);

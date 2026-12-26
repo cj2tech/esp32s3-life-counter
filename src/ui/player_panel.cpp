@@ -275,8 +275,8 @@ static void build_map(lv_obj_t *parent, int map_w, int map_h, uint8_t at)
     const int cur_i = room_of(at);
     const DungeonRoom *cur = dungeon_room(at);
     const lv_color_t accent = dungeon_accent();
-    const lv_color_t card = theme::light() ? lv_color_hex(0xF2F2F2) : theme::bg();
-    const lv_color_t room = theme::surface_hi(), next = theme::light() ? lv_color_hex(0xBDBDBD) : lv_color_mix(accent, room, 50);
+    const lv_color_t card = theme::light() ? lv_color_hex(0xF7F7F7) : theme::bg();
+    const lv_color_t room = theme::surface_hi(), next = theme::light() ? lv_color_hex(0xBFBFBF) : lv_color_mix(accent, room, 50);
 
     lv_obj_t *map = lv_obj_create(parent);
     theme::plain(map);
