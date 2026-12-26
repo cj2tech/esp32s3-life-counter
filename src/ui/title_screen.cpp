@@ -9,7 +9,7 @@
 
 using namespace game;
 
-static constexpr const char *TITLE_TOP = "ESP32", *TITLE_BOTTOM = "Life Counter";   // placeholder name
+LV_IMG_DECLARE(img_logo);
 
 static lv_obj_t *s_title = nullptr, *s_details = nullptr;
 static bool      s_entered = false;   // a game was opened since the board started
@@ -106,23 +106,9 @@ void ui_title_open()
     lv_obj_add_flag(s_title, LV_OBJ_FLAG_CLICKABLE);
 
     const bool resume = ui_game_in_progress();
-    lv_obj_t *head = lv_obj_create(s_title);
-    theme::plain(head);
-    lv_obj_set_size(head, 320, 150);
-    lv_obj_align(head, LV_ALIGN_TOP_MID, 0, resume ? 14 : 44);
-    lv_obj_t *a = theme::label(head, TITLE_TOP, &lv_font_montserrat_48, theme::text());
-    lv_obj_align(a, LV_ALIGN_TOP_MID, 0, 6);
-    lv_obj_t *c = theme::label(head, TITLE_BOTTOM, &lv_font_montserrat_36, theme::text());
-    lv_obj_align(c, LV_ALIGN_TOP_MID, 0, 58);
-    for (int i = 0; i < 4; i++) {   // the four player colors
-        lv_obj_t *t = lv_obj_create(head);
-        theme::plain(t);
-        lv_obj_set_size(t, 56, 14);
-        lv_obj_set_style_radius(t, theme::rad(6), 0);
-        lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
-        lv_obj_set_style_bg_color(t, theme::player(i), 0);
-        lv_obj_align(t, LV_ALIGN_TOP_MID, (2 * i - 3) * 32, 114);
-    }
+    lv_obj_t *logo = lv_img_create(s_title);
+    lv_img_set_src(logo, &img_logo);
+    lv_obj_align(logo, LV_ALIGN_TOP_MID, 0, resume ? 20 : 62);
 
     lv_obj_t *box = lv_obj_create(s_title);
     theme::plain(box);

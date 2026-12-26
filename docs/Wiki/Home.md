@@ -1,6 +1,6 @@
-A tabletop life counter for Magic: The Gathering that runs on a 3.5" ESP32-S3
-touchscreen. It seats one to eight players around one board, or links up to eight
-boards into one game.
+SignetBoard is a tabletop life counter for Magic: The Gathering that runs on a 3.5"
+ESP32-S3 touchscreen. It seats one to eight players around one board, or links up to
+eight boards into one game.
 
 ![Four players on one board](images/device.png)
 
@@ -20,6 +20,6 @@ the [[Simulator]].
 | [[Troubleshooting]] | Fixes for common problems |
 | [[For Developers]] | Changing the code and sharing your version |
 
-The life counter is a working prototype and still changing. See the
-[releases page](https://github.com/cj2tech/esp32s3-life-counter/releases) for what is
+SignetBoard is a working prototype and still changing. See the
+[releases page](https://github.com/cj2tech/signetboard-tcg-life-counter/releases) for what is
 new in each version.

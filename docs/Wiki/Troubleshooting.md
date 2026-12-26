@@ -64,5 +64,5 @@ internet connection.
 
 ## Still stuck?
 
-[Open an issue](https://github.com/cj2tech/esp32s3-life-counter/issues) with the version
+[Open an issue](https://github.com/cj2tech/signetboard-tcg-life-counter/issues) with the version
 from **Settings > Update** and what you did before it went wrong.

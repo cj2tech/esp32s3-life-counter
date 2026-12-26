@@ -2,7 +2,7 @@
 rem Opens the life counter in a window, from the code in this project.
 rem Options go behind it, for example:  start-simulator.bat --boards 2
 setlocal
-title Life counter simulator
+title SignetBoard simulator
 rem PlatformIO brings its own Python; else use one that is installed.
 set "PY=%USERPROFILE%\.platformio\penv\Scripts\python.exe"
 if exist "%PY%" goto run

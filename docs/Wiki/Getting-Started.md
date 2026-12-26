@@ -45,7 +45,7 @@ This builds the firmware and puts it on the board. The first time, it downloads 
 of tools, so it takes a while. Later builds are much faster.
 
 Download the code first: on the
-[main page](https://github.com/cj2tech/esp32s3-life-counter), choose
+[main page](https://github.com/cj2tech/signetboard-tcg-life-counter), choose
 **Code > Download ZIP** and unpack it. Then connect the board to the computer by USB-C.
 
 ### In VS Code

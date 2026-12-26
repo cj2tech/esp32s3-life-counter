@@ -166,7 +166,7 @@ static void build_about()
     centered(s_body, "Free software under the\nGNU GPL 3.0, without warranty.", &lv_font_montserrat_16, theme::text());
     gap(s_body, 6);
     centered(s_body, "SOURCE CODE", &lv_font_montserrat_14, theme::text_dim());
-    centered(s_body, "github.com/cj2tech/\nesp32s3-life-counter", &lv_font_montserrat_18, theme::text());
+    centered(s_body, "github.com/cj2tech/\nsignetboard-tcg-life-counter", &lv_font_montserrat_18, theme::text());
     spring(s_body);
     centered(s_body, "Unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. "
                      "Portions of the materials used are property of Wizards of the Coast. (c) Wizards of the Coast LLC.",

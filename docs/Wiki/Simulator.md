@@ -3,7 +3,7 @@ touch. It needs neither a board nor a PlatformIO build.
 
 ## Start it
 
-[Download the code](https://github.com/cj2tech/esp32s3-life-counter) (**Code > Download
+[Download the code](https://github.com/cj2tech/signetboard-tcg-life-counter) (**Code > Download
 ZIP**) and unpack it. Then run this in the unpacked folder:
 
 Windows (PowerShell):
@@ -55,4 +55,4 @@ sh tools/simulator/start-simulator.sh --boards 2
 - It runs at your PC's speed, so it can look smoother than the board.
 
 More options are on the
-[simulator's own page](https://github.com/cj2tech/esp32s3-life-counter/blob/main/tools/simulator/README.md).
+[simulator's own page](https://github.com/cj2tech/signetboard-tcg-life-counter/blob/main/tools/simulator/README.md).

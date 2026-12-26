@@ -1,4 +1,4 @@
-// MTG Life Counter - step 2: core life counter.
+// SignetBoard - step 2: core life counter.
 // Display + touch (ST77922 over QSPI/I2C), LVGL 8, speaker (ES8311), battery ADC.
 #include <Arduino.h>
 #include "hal/screen.h"
@@ -13,7 +13,7 @@ static constexpr int SCREEN_ROTATION = 0;   // 0 = portrait (320x480)
 void setup()
 {
     Serial.begin(115200);
-    Serial.println("\n[boot] MTG life counter");
+    Serial.println("\n[boot] SignetBoard");
 
     battery_init();
     session_init();                    // loads the saved game from flash

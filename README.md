@@ -5,13 +5,13 @@
   <a href="#build-and-upload">Build and Upload</a> •
   <a href="#running-the-simulator">Simulator</a> •
   <a href="#license-and-credit">License</a> •
-  <a href="https://github.com/cj2tech/esp32s3-life-counter/wiki"><b>Wiki</b></a>
+  <a href="https://github.com/cj2tech/signetboard-tcg-life-counter/wiki"><b>Wiki</b></a>
 </p>
 
-# ESP32-S3 Life Counter
+<h1 align="center"><img src="docs/images/logo.svg" alt="SignetBoard" width="560"></h1>
 
-A tabletop life counter for Magic: The Gathering that runs on a 3.5" ESP32-S3
-touchscreen. It seats one to eight players around a single board, or links up
+SignetBoard is a tabletop life counter for Magic: The Gathering that runs on a 3.5"
+ESP32-S3 touchscreen. It seats one to eight players around a single board, or links up
 to eight boards into one game.
 
 ![Four players on one board](docs/images/device.png)
@@ -36,9 +36,9 @@ to eight boards into one game.
 
 ![All nineteen themes](docs/images/themes.png)
 
-The [wiki](https://github.com/cj2tech/esp32s3-life-counter/wiki) explains how to set it up
+The [wiki](https://github.com/cj2tech/signetboard-tcg-life-counter/wiki) explains how to set it up
 and use it, with pictures. [How to use it](docs/how-to-use.md) is a short version, and the
-[releases page](https://github.com/cj2tech/esp32s3-life-counter/releases) lists what changed.
+[releases page](https://github.com/cj2tech/signetboard-tcg-life-counter/releases) lists what changed.
 
 ## Hardware
 
@@ -160,7 +160,7 @@ keeping the credit. If you share this project or a version based on it:
 - keep it under the GPL 3.0 and provide the source code
 - say that you changed it
 - keep the credit to The Blue Portal and the link to
-  <https://github.com/cj2tech/esp32s3-life-counter>
+  <https://github.com/cj2tech/signetboard-tcg-life-counter>
 
 The exact wording is in [NOTICE.md](NOTICE.md). Drivers, fonts and icons made by
 others keep their own licenses, listed in

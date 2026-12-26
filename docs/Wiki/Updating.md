@@ -36,5 +36,5 @@ You can always upload from a computer, as in [[Getting Started]].
 
 ## What changed
 
-The [releases page](https://github.com/cj2tech/esp32s3-life-counter/releases) lists the
+The [releases page](https://github.com/cj2tech/signetboard-tcg-life-counter/releases) lists the
 changes in every version.

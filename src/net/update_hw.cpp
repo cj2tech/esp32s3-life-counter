@@ -98,7 +98,7 @@ static esp_http_client_handle_t http_open(const char *url)
 {
     esp_http_client_config_t c = {};
     c.url = url;
-    c.user_agent = "esp32s3-life-counter";
+    c.user_agent = "signetboard-tcg-life-counter";
     c.timeout_ms = 10000;
     c.buffer_size = BLOCK;
     c.buffer_size_tx = BLOCK;              // GitHub sends us on to a very long address

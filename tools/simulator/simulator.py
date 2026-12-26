@@ -421,7 +421,7 @@ def show(library, seen, args):
 
     watcher = Watcher(seen, library)
     watcher.start()
-    name, note, note_until, title = 'Life counter %s' % version(), '', 0, None
+    name, note, note_until, title = 'SignetBoard %s' % version(), '', 0, None
     if args.board > 1:
         name += ' (board %d)' % args.board
     last, battery, down, again, closing = b'\0' * (W * H * 2), 0, False, False, 0
