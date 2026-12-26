@@ -8,7 +8,7 @@ Tap the menu button, then **Settings**. The tabs are along the bottom.
 |---|---|
 | Who goes first? | Picks a random player |
 | Reset life | Starts over with the same players and rules |
-| New game | Asks for the players, starting life and seating, then [starts](Playing-a-Game#starting-a-game) |
+| New game | Asks for the players, starting life, view and seating, then [starts](Playing-a-Game#starting-a-game) |
 | View | How many players this board shows ([views](Playing-a-Game)) |
 | This device is | The player this board belongs to |
 | Change seating | Who sits where. The game goes on. Not shown with one tile |

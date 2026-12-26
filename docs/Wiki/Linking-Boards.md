@@ -19,8 +19,9 @@ The host's game counts, so set the number of players and starting life there fir
 | Choice | What it does |
 |---|---|
 | Share players out | Splits the players evenly between the boards |
-| Pick players | This board shows the ones you tap, up to four |
+| Focus mode | One player, with the others' life totals above |
 | No players | Shows the whole table, like a center screen |
+| Pick players | This board shows the ones you tap, up to four. **Next** asks how they sit, or Focus or Single for one player |
 
 You can change this later in **Settings > Sync**.
 

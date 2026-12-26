@@ -6,11 +6,15 @@ The board always starts here, also after it was switched off:
 
 - **Resume** goes back to the game in progress. It shows the number of players, the
   game type and the turn.
-- **New Game** asks how many players, the starting life and who sits where.
+- **New Game** asks how many players, the starting life, what to show and who sits where.
 - **Start 20 Life** is for two players, and **Start 40 Life** is a Commander game for
-  four. Both only ask who sits where.
+  four. Both only ask what to show and who sits where.
 - **Sync Play** turns Sync on and opens it, to link boards.
 - **Settings** opens the menu.
+
+**What to show?** sets the view: **Party** is the whole table, **Focus** is your player
+with the others' life totals above, and **Single** is only your player. Focus and Single
+skip the next question.
 
 **Who sits where?** shows a picture of each way to place the players: across from each
 other, at the ends, or all facing one way. Tap one, and the board starts the game and
@@ -66,6 +70,7 @@ tap its **+** for +1, and hold for steps of 5.
 | View | Shows |
 |---|---|
 | Single | One player |
+| Focus | One player, with the other players' life totals above |
 | Duo | Two players |
 | Trio | Three players |
 | Quad | Four players |
@@ -84,6 +89,8 @@ Boards talk to each other directly, so no Wi-Fi network is needed.
 1. On one board, tap **Sync Play** on the title page or open **Settings > Sync**,
    and choose **Host this game**. Pick its players. It shows a two-digit table code.
 2. On the others, choose **Join a game**, tap that code and pick their players.
+   **Focus mode** shows one player, with the others' life totals above. **Pick players**
+   also asks how they sit around that board.
 3. Press **Start game** on the host.
 
 **Who goes first?** plays on every linked board at once, whichever board starts it.

@@ -97,7 +97,7 @@ devices such as a second board. More fixes are in [[Troubleshooting]].
 ## First start
 
 The board opens the title page. Tap **New Game**, then choose the number of players, the
-starting life and who sits where. The board then picks who goes first.
+starting life, what to show and who sits where. The board then picks who goes first.
 
 **Start 20 Life** is quicker for two players, and **Start 40 Life** for a Commander game with
 four.
