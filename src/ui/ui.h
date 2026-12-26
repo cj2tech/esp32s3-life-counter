@@ -81,7 +81,12 @@ void ui_title_close();
 void ui_title_refresh();               // after a theme change; no-op if closed
 void ui_title_update();                // linked boards changed the game: game details on Resume
 bool ui_title_is_open();
-int  ui_title_players();               // players the next game starts with
-void ui_title_set_players(int n);      // Settings > Game, opened from the title page
+
+// Starting a game (start_screen.cpp): how many players, starting life, who sits where, then who goes first
+void ui_start_new(int life, bool commander);
+void ui_start_players(int players, int life, bool commander);   // straight to who sits where
+void ui_seating_open();                // only change the seating
+bool ui_start_is_open();
+void ui_start_close();
 lv_point_t ui_menu_button_pos();
 bool ui_has_side_tiles();         // center of the round menu button (link badge)

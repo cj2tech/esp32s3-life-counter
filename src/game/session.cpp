@@ -11,7 +11,8 @@ static constexpr uint32_t SAVE_DELAY_MS = 1500;
 
 static Game     s_game;
 static Settings s_set;
-static bool     s_dirty_game = false, s_dirty_set = false;
+static uint8_t  s_seating[MAX_PLAYERS + 1];   // per number of tiles
+static bool     s_dirty_game = false, s_dirty_set = false, s_dirty_seats = false;
 static uint32_t s_last_change = 0;
 
 static void default_settings()
@@ -54,6 +55,8 @@ void session_init()
     }
     if (!set_ok || s_set.magic != SETTINGS_MAGIC) default_settings();
 
+    if (!storage_load("seats", s_seating, sizeof(s_seating))) memset(s_seating, 0, sizeof(s_seating));
+
     bool ok = storage_load("state", &s_game.raw_state(), sizeof(State)) &&
               storage_load("hist", &s_game.raw_history(), sizeof(History)) && s_game.valid();
     if (!ok) {
@@ -66,9 +69,9 @@ void session_init()
 
 Game &session_game() { return s_game; }
 
-int session_view_players(uint8_t *out)
+int session_view_players(uint8_t *out, int players)
 {
-    int n = s_game.num_players();
+    const int n = players ? players : s_game.num_players();
     ViewMode v = (ViewMode)s_set.view;
     int want = v == ViewMode::Single ? 1 : v == ViewMode::Double ? 2 : v == ViewMode::Trio ? 3 : v == ViewMode::Quad ? 4 : n;
     if (n == 1) want = 1;
@@ -76,8 +79,12 @@ int session_view_players(uint8_t *out)
         for (int i = 0; i < n; i++) out[i] = (uint8_t)i;
         return n;
     }
-    if (v == ViewMode::Single) { out[0] = s_set.local_player; return 1; }
-    if (v == ViewMode::Double) { out[0] = s_set.local_player; out[1] = s_set.opponent; return 2; }
+    if (v == ViewMode::Single) { out[0] = s_set.local_player < n ? s_set.local_player : 0; return 1; }
+    if (v == ViewMode::Double) {
+        out[0] = s_set.local_player < n ? s_set.local_player : 0;
+        out[1] = s_set.opponent < n && s_set.opponent != out[0] ? s_set.opponent : (uint8_t)((out[0] + 1) % n);
+        return 2;
+    }
     int cnt = 0;
     uint8_t g = s_set.group & (uint8_t)((1 << n) - 1);
     if (__builtin_popcount(g) == want) {
@@ -94,6 +101,16 @@ int session_view_players(uint8_t *out)
     return cnt;
 }
 Settings &session_settings() { return s_set; }
+
+int session_seating(int tiles) { return tiles >= 0 && tiles <= MAX_PLAYERS ? s_seating[tiles] : 0; }
+
+void session_set_seating(int tiles, int layout)
+{
+    if (tiles < 0 || tiles > MAX_PLAYERS || s_seating[tiles] == layout) return;
+    s_seating[tiles] = (uint8_t)layout;
+    s_dirty_seats = true;
+    s_last_change = storage_millis();
+}
 
 int session_apply_from(const Change &c, uint8_t origin)
 {
@@ -187,6 +204,10 @@ void session_save_now()
         storage_save("set", &s_set, sizeof(s_set));
         s_dirty_set = false;
     }
+    if (s_dirty_seats) {
+        storage_save("seats", s_seating, sizeof(s_seating));
+        s_dirty_seats = false;
+    }
 }
 
 // Leaves the table, erases the saved game and settings, and restarts: the
@@ -194,12 +215,12 @@ void session_save_now()
 void session_factory_reset()
 {
     link_stop();
-    s_dirty_game = s_dirty_set = false;   // nothing may be saved again on the way out
+    s_dirty_game = s_dirty_set = s_dirty_seats = false;   // nothing may be saved again on the way out
     storage_erase();
     storage_restart();
 }
 
 void session_tick()
 {
-    if ((s_dirty_game || s_dirty_set) && storage_millis() - s_last_change > SAVE_DELAY_MS) session_save_now();
+    if ((s_dirty_game || s_dirty_set || s_dirty_seats) && storage_millis() - s_last_change > SAVE_DELAY_MS) session_save_now();
 }

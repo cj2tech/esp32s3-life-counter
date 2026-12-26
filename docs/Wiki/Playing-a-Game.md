@@ -7,16 +7,34 @@ The board always starts here, after a restart or after it was switched off.
 | Button | What it does |
 |---|---|
 | Resume | Goes back to the game in progress. Shows its players, type and turn |
-| Start 20 Life | Starts a standard game |
-| Start 40 Life | Starts a Commander game, with commander damage |
+| New Game | Asks for the players, starting life and seating, then starts |
+| Start 20 Life | Starts a standard game for two players |
+| Start 40 Life | Starts a Commander game for four players, with commander damage |
 | Sync Play | Turns Sync on and opens it, to [link boards](Linking-Boards) |
 | Settings | Opens the [[Settings]] |
 
-A new game has as many players as the last one, and the board picks who goes first. To
-change the number, pick it in **Settings > Game** before you tap Start.
+The two Start buttons only ask who sits where. See [starting a game](#starting-a-game).
 
 To come back here during a game, open **Settings > Device** and tap **Return to Title**. The
 game stays as it is.
+
+## Starting a game
+
+![Choosing the players, the starting life and the seating](images/start-game.png)
+
+**New Game** asks three things:
+
+1. **How many players?** 1 to 8.
+2. **Starting life total:** 20, 30, 40 or **Custom**, any number up to 999. 40 or more turns
+   commander damage on.
+3. **Who sits where?** Each picture shows where the players sit and which way their tiles
+   face. Tap the one that fits your table. One player skips this step.
+
+The game then starts, and the board picks who goes first. The arrow at the top goes back one
+step.
+
+The board remembers the seating for each number of players. To change it during a game, tap
+**Change seating** in **Settings > Game**. Life totals stay as they are.
 
 ## Life totals
 
@@ -28,7 +46,7 @@ game stays as it is.
 | Tap the **-** half | Lose 1 life |
 | Hold either half | Change by 5, again and again |
 | Tap a player's **name** | Open their [player panel](Player-Panel) |
-| Tap the **menu button** in the middle | Open [[Tools]] and [[Settings]] |
+| Tap the round **menu button** between the tiles | Open [[Tools]] and [[Settings]] |
 
 Every tile is turned to face its player. Poison, commander damage and other counters show
 as small badges on the tile. A crown next to the name marks the monarch.
@@ -70,11 +88,10 @@ next to a name switch to another player.
 
 ## New game
 
-Use the [title page](#title-page), or **Settings > Game** for a different starting life or
-other rules:
+Use the [title page](#title-page), or **Settings > Game**:
 
-- **New game** starts over with the starting life, players and rules picked on that page,
-  then picks who goes first.
+- **New game** asks for the players, starting life and seating again, then picks who goes
+  first.
 - **Reset life** starts over with the same players and rules.
 - **Who goes first?** picks a random player. Tap the result to close it.
 

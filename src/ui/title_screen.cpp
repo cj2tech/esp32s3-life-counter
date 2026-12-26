@@ -12,7 +12,6 @@ using namespace game;
 static constexpr const char *TITLE_TOP = "ESP32", *TITLE_BOTTOM = "Life Counter";   // placeholder name
 
 static lv_obj_t *s_title = nullptr, *s_details = nullptr;
-static int       s_players = 0;       // picked in Settings > Game for the next start, 0 = as many as last time
 static bool      s_entered = false;   // a game was opened since the board started
 
 // Something happened in the game, or it was on the screen before.
@@ -40,16 +39,12 @@ static void resume_cb(lv_event_t *)
     ui_title_close();
 }
 
-int ui_title_players() { return s_title && s_players ? s_players : session_game().num_players(); }
-void ui_title_set_players(int n) { if (s_title) s_players = n; }
-
+// 0: New Game, asks everything. 20: two players. 40: Commander with four.
 static void start(int life)
 {
-    session_new_game(life == 40 ? Format::Commander : Format::Standard, ui_title_players(), life);
-    ui_title_close();
-    ui_rebuild();
-    ui_sound_up();
-    if (session_game().num_players() > 1) ui_pick_first_player();   // like Settings > Game > New game
+    const Game &g = session_game();
+    if (life) ui_start_players(life == 40 ? 4 : 2, life, life == 40);
+    else ui_start_new(g.state().start_life, g.is_commander());
 }
 
 static void confirm_cb(lv_event_t *e)
@@ -64,8 +59,8 @@ static void confirm_cb(lv_event_t *e)
 static void start_cb(lv_event_t *e)
 {
     int life = (int)(intptr_t)lv_event_get_user_data(e);
-    if (!in_progress()) { start(life); return; }
     ui_sound_click();
+    if (!in_progress()) { start(life); return; }
     ui_ask("Start new game?", "The current game is lost.", confirm_cb, (void *)(intptr_t)life);
 }
 
@@ -148,29 +143,44 @@ void ui_title_open()
         lv_obj_set_width(l, lv_pct(100));
         lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     }
-    lv_obj_t *r = lv_obj_create(box);
-    theme::plain(r);
-    lv_obj_set_size(r, lv_pct(100), 72);
-    lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
-    lv_obj_set_style_pad_column(r, 10, 0);
+    auto pair = [&](int h) {   // two buttons side by side
+        lv_obj_t *r = lv_obj_create(box);
+        theme::plain(r);
+        lv_obj_set_size(r, lv_pct(100), h);
+        lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
+        lv_obj_set_style_pad_column(r, 10, 0);
+        return r;
+    };
+    auto accent = [](lv_obj_t *b) {
+        theme::set_fill(b, theme::accent());
+        if (lv_color_brightness(theme::accent()) > 160) lv_obj_set_style_text_color(b, lv_color_black(), 0);   // reads better on yellow, gold and light blue
+    };
+    accent(wide(box, nullptr, "New Game", 56, start_cb, 0));
+    lv_obj_t *r = pair(72);
     for (int i = 0; i < 2; i++) {
         lv_obj_t *b = wide(r, nullptr, i ? "Start\n40 Life" : "Start\n20 Life", 72, start_cb, i ? 40 : 20);
         lv_obj_set_width(b, 10);
         lv_obj_set_flex_grow(b, 1);
         lv_obj_set_style_text_align(b, LV_TEXT_ALIGN_CENTER, 0);
-        theme::set_fill(b, theme::accent());
-        if (lv_color_brightness(theme::accent()) > 160) lv_obj_set_style_text_color(b, lv_color_black(), 0);   // reads better on yellow, gold and light blue
+        accent(b);
     }
-    wide(box, ICON_SYNC, "Sync Play", 56, sync_cb);
-    wide(box, ICON_COG, "Settings", 56, settings_cb);
+    r = pair(56);
+    lv_obj_t *low[2] = {wide(r, ICON_SYNC, "Sync Play", 56, sync_cb), wide(r, ICON_COG, "Settings", 56, settings_cb)};
+    for (lv_obj_t *b : low) {
+        lv_obj_set_width(b, 10);
+        lv_obj_set_flex_grow(b, 1);
+        lv_obj_set_style_pad_hor(b, 4, 0);
+        lv_obj_set_style_pad_column(b, 7, 0);
+        lv_obj_set_style_text_font(lv_obj_get_child(b, 1), &lv_font_montserrat_16, 0);
+    }
 }
 
 void ui_title_close()
 {
+    ui_start_close();
     if (!s_title) return;
     lv_obj_del(s_title);
     s_title = s_details = nullptr;
-    s_players = 0;
     s_entered = true;
 }
 

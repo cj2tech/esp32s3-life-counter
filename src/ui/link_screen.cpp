@@ -895,7 +895,7 @@ static void chip_update()
 {
     LinkStatus ls = link_status();
     bool on = ls == LinkStatus::Hosting || ls == LinkStatus::Linked || ls == LinkStatus::Lost || ls == LinkStatus::Joining;
-    if (!on || s_root || ui_menu_is_open() || ui_title_is_open() || ui_pick_is_open()) {   // would cover the pick's banner
+    if (!on || s_root || ui_menu_is_open() || ui_title_is_open() || ui_start_is_open() || ui_pick_is_open()) {   // would cover the pick's banner
         if (s_chip) lv_obj_add_flag(s_chip, LV_OBJ_FLAG_HIDDEN);
         if (s_chip2) lv_obj_add_flag(s_chip2, LV_OBJ_FLAG_HIDDEN);
         return;

@@ -19,6 +19,7 @@ static lv_obj_t *s_fmt_btns[4], *s_cmd_sw, *s_custom;
 static lv_obj_t *s_local_dd, *s_opp_dd, *s_opp_row;
 static lv_obj_t *s_bat_lbl, *s_bat_fill;   // Device tab: battery bar
 static lv_timer_t *s_bat_timer;
+static lv_obj_t *s_seat_btn;
 static uint8_t   s_pending_format;
 static uint8_t   s_pending_players;
 static int16_t   s_pending_life;
@@ -244,12 +245,17 @@ static void custom_cb(lv_event_t *)
     custom_show();
 }
 
+static void ask(const char *title, const char *text, uintptr_t what);
 static void players_cb(lv_event_t *e)
 {
     lv_obj_t *m = lv_event_get_target(e);
     s_pending_players = (uint8_t)(lv_btnmatrix_get_selected_btn(m) + 1);
-    ui_title_set_players(s_pending_players);
+    lv_btnmatrix_set_btn_ctrl(m, session_game().num_players() - 1, LV_BTNMATRIX_CTRL_CHECKED);   // changes with the new game
     ui_sound_click();
+    char txt[64];
+    snprintf(txt, sizeof(txt), "%d player%s, %d life. The current game is lost.", s_pending_players,
+             s_pending_players == 1 ? "" : "s", s_pending_life);
+    ask("Start new game?", txt, 2);
 }
 
 static void confirm_cb(lv_event_t *e)
@@ -259,14 +265,13 @@ static void confirm_cb(lv_event_t *e)
     uintptr_t what = (uintptr_t)lv_event_get_user_data(e);
     lv_msgbox_close(mbox);
     if (!yes) return;
-    if (what == 0) session_new_game((Format)s_pending_format, s_pending_players, s_pending_life);
-    else session_restart();
+    if (what == 0) { ui_start_new(s_pending_life, s_pending_format); return; }
+    if (what == 2) { ui_start_players(s_pending_players, s_pending_life, s_pending_format); return; }
+    session_restart();
     ui_menu_close();
     ui_title_close();
     ui_rebuild();
     ui_sound_up();
-    // A new game goes straight on to who goes first (nothing to pick with one player).
-    if (what == 0 && session_game().num_players() > 1) ui_pick_first_player();
 }
 
 void ui_ask(const char *title, const char *text, lv_event_cb_t cb, void *user)
@@ -287,10 +292,7 @@ static void ask(const char *title, const char *text, uintptr_t what) { ui_ask(ti
 
 static void new_game_cb(lv_event_t *)
 {
-    char txt[96];
-    snprintf(txt, sizeof(txt), "%d players, %d life%s. The current game is lost.", s_pending_players,
-             s_pending_life, s_pending_format ? ", commander damage" : "");
-    ask("Start new game?", txt, 0);
+    ask("Start new game?", "The current game is lost.", 0);
 }
 
 static void first_cb(lv_event_t *)
@@ -305,6 +307,12 @@ static void title_cb(lv_event_t *)
     ui_title_open();
 }
 
+static void seating_cb(lv_event_t *)
+{
+    ui_sound_click();
+    ui_seating_open();
+}
+
 static void restart_cb(lv_event_t *) { ask("Reset totals?", "Same players and format, back to starting life.", 1); }
 
 static void refresh_view_rows()
@@ -313,6 +321,9 @@ static void refresh_view_rows()
     ViewMode v = (ViewMode)st.view;
     fill_player_dropdown(s_local_dd, st.local_player);
     fill_player_dropdown(s_opp_dd, st.opponent);
+    uint8_t shown[MAX_PLAYERS];
+    if (session_view_players(shown) > 1) lv_obj_clear_flag(s_seat_btn, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(s_seat_btn, LV_OBJ_FLAG_HIDDEN);   // one tile: nothing to choose
     if (v == ViewMode::Double) lv_obj_clear_flag(s_opp_row, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(s_opp_row, LV_OBJ_FLAG_HIDDEN);
 }
@@ -370,11 +381,11 @@ static void build_game_tab(lv_obj_t *tab)
 {
     const Game &g = session_game();
     s_pending_format = g.state().format;
-    s_pending_players = (uint8_t)ui_title_players();
+    s_pending_players = (uint8_t)g.num_players();
     s_pending_life = g.state().start_life;
 
     // Game actions first: who starts, then reset / new game side by side.
-    // New game uses the starting life and players picked further down.
+    // New game uses the starting life picked further down, and asks for the players and seating.
     theme::button(tab, "Who goes first?", lv_pct(100), 48, first_cb, nullptr);
     lv_obj_t *r = row(tab, 48);
     lv_obj_t *rl = theme::button(r, "Reset life", 10, 48, restart_cb, nullptr);
@@ -402,6 +413,8 @@ static void build_game_tab(lv_obj_t *tab)
     s_opp_row = row(tab, 48);
     theme::label(s_opp_row, "Opponent", &lv_font_montserrat_16, theme::text());
     s_opp_dd = player_dropdown(s_opp_row, opp_cb);
+
+    s_seat_btn = theme::button(tab, "Change seating", lv_pct(100), 48, seating_cb, nullptr);
 
     section(tab, "STARTING LIFE TOTAL");
     r = row(tab, 50);

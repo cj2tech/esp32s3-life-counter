@@ -4,6 +4,7 @@
 #include "ui.h"
 #include "theme.h"
 #include "trackers.h"
+#include "seats.h"
 #include "../game/session.h"
 #include "../net/link.h"
 #include "../hal/audio.h"
@@ -73,6 +74,7 @@ struct Tile {
     int8_t   shown_frame;   // -1: tile frame not set yet
     Slot     slot;
     int16_t  cw, ch, margin, head_h;
+    int16_t  top;           // the name plate is at the top edge: room for it above the rest, else 0
     int8_t   status_pos;    // where the summary sits now (see place_corners)
 };
 
@@ -132,87 +134,56 @@ static constexpr int BAR_H = 56, BAR_BTN_H = 40, BAR_TURN_W = 74, BAR_EDGE = 5;
 static lv_coord_t s_bar_y;       // middle of the bar (the menu button's height)
 
 static bool turns_on() { return session_settings().turns & TURNS_ON; }
-// Two tiles (Double view, or Table with 2 players) with the turn tracker on: the
-// bar runs between them.
+static int seating(int tiles)
+{
+    const int l = session_seating(tiles);
+    return l < seats::count(tiles) ? l : 0;
+}
+// Two tiles above each other with the turn tracker on: the bar runs between them.
 static bool double_bar()
 {
-    const ViewMode v = (ViewMode)session_settings().view;
-    const int n = session_game().num_players();
     uint8_t shown[MAX_PLAYERS];
-    int cnt = session_view_players(shown);
-    return turns_on() && ((v == ViewMode::Double && n > 1) || (v != ViewMode::Single && v != ViewMode::Double && cnt == 2));
+    return turns_on() && session_view_players(shown) == 2 && seats::has_bar(2, seating(2));
 }
 
-// Trio, Quad and All: tiles around the board like a table of that many.
-static bool table_view()
-{
-    const ViewMode v = (ViewMode)session_settings().view;
-    return v == ViewMode::Table || v == ViewMode::Trio || v == ViewMode::Quad;
-}
 static int shown_count()
 {
     uint8_t shown[MAX_PLAYERS];
     return session_view_players(shown);
 }
 
-// Seats go clockwise around the table starting at the bottom (or bottom-left).
-static int layout_table(int n, Slot *out, lv_point_t *menu)
-{
-    if (n <= 1) {
-        out[0] = {0, 0, SCR_W, SCR_H - 56, 0, 0, SW_NONE};
-        *menu = {SCR_W / 2, SCR_H - 28};
-        return 1;
-    }
-    if (n == 2) {
-        const int16_t h = (SCR_H - (double_bar() ? BAR_H : 0)) / 2;
-        out[0] = {0, (int16_t)(SCR_H - h), SCR_W, h, 0, 0, SW_NONE};
-        out[1] = {0, 0, SCR_W, h, 180, 1, SW_NONE};
-        *menu = {SCR_W / 2, SCR_H / 2};
-        return 2;
-    }
-    bool odd = n & 1;
-    int k = n / 2;                                       // seats per side column
-    static const int16_t bottom_h[] = {0, 0, 0, 160, 0, 120, 0, 96, 0};
-    int bh = odd ? bottom_h[n] : 0;
-    int side_h = SCR_H - bh;
-    int row_h = side_h / k;
-    int cnt = 0;
-    int first = 0;
-    if (odd) out[cnt++] = {0, (int16_t)side_h, SCR_W, (int16_t)bh, 0, (int8_t)first++, SW_NONE};
-    for (int j = 0; j < k; j++)                          // left column, bottom to top
-        out[cnt++] = {0, (int16_t)((k - 1 - j) * row_h), SCR_W / 2, (int16_t)row_h, 90, (int8_t)(first + j), SW_NONE};
-    for (int j = 0; j < k; j++)                          // right column, top to bottom
-        out[cnt++] = {SCR_W / 2, (int16_t)(j * row_h), SCR_W / 2, (int16_t)row_h, 270, (int8_t)(first + k + j), SW_NONE};
-    *menu = {SCR_W / 2, (lv_coord_t)(side_h / 2)};
-    return cnt;
-}
+static lv_area_t s_empty;        // the empty spot of some layouts, x2 = 0: none
 
+// The tiles sit as picked when the game started (seats.h).
 static int layout(Slot *out, lv_point_t *menu)
 {
     const Settings &st = session_settings();
-    int n = session_game().num_players();
-    ViewMode v = (ViewMode)st.view;
-    if (n == 1) v = ViewMode::Single;
-    switch (v) {
-    case ViewMode::Single:
-        out[0] = {0, 0, SCR_W, SCR_H - 56, 0, (int8_t)st.local_player, n > 1 ? SW_LOCAL : SW_NONE};
-        *menu = {SCR_W / 2, SCR_H - 28};
+    const int n = session_game().num_players();
+    uint8_t shown[MAX_PLAYERS];
+    const int cnt = session_view_players(shown);
+    s_empty = {0, 0, 0, 0};
+    if (cnt <= 1) {
+        const bool single = (ViewMode)st.view == ViewMode::Single;
+        out[0] = {0, 0, SCR_W, SCR_H - BAR_H, 0, (int8_t)shown[0], single && n > 1 ? SW_LOCAL : SW_NONE};
+        *menu = {SCR_W / 2, SCR_H - BAR_H / 2};
         return 1;
-    case ViewMode::Double: {
-        const int16_t h = (SCR_H - (double_bar() ? BAR_H : 0)) / 2;
-        out[0] = {0, (int16_t)(SCR_H - h), SCR_W, h, 0, (int8_t)st.local_player, SW_LOCAL};
-        out[1] = {0, 0, SCR_W, h, 180, (int8_t)st.opponent, SW_OPP};
-        *menu = {SCR_W / 2, SCR_H / 2};
-        return 2;
     }
-    default: {
-        uint8_t shown[MAX_PLAYERS];
-        int cnt = session_view_players(shown);
-        int k = layout_table(cnt, out, menu);
-        for (int i = 0; i < k; i++) out[i].player = (int8_t)shown[out[i].player];
-        return k;
+    seats::Seat s[seats::MAX_SEATS];
+    seats::Point m;
+    const int spots = seats::get(cnt, seating(cnt), s, &m, double_bar() ? BAR_H : 0);
+    const bool duo = (ViewMode)st.view == ViewMode::Double;
+    if (duo) { shown[0] = st.local_player; shown[1] = st.opponent; }   // the arrows change them, also with 2 players
+    int k = 0;
+    for (int i = 0; i < spots; i++) {
+        if (s[i].player < 0) {
+            s_empty = {s[i].x, s[i].y, (lv_coord_t)(s[i].x + s[i].w - 1), (lv_coord_t)(s[i].y + s[i].h - 1)};
+            continue;
+        }
+        out[k++] = {s[i].x, s[i].y, s[i].w, s[i].h, s[i].rot, (int8_t)shown[s[i].player],
+                    !duo ? SW_NONE : s[i].player ? SW_OPP : SW_LOCAL};
     }
-    }
+    *menu = {(lv_coord_t)m.x, (lv_coord_t)m.y};
+    return k;
 }
 
 // ---------------------------------------------------------------- tile events
@@ -544,6 +515,14 @@ static void place_corners(Tile &t)
     else lv_obj_align_to(t.delta, t.life, LV_ALIGN_OUT_RIGHT_BOTTOM, 2, -below);   // no room under: beside the digits
 }
 
+// From the bottom edge, where it was just put, to the same place at the top edge.
+static void to_top(const Tile &t, lv_obj_t *o)
+{
+    const int a = lv_obj_get_style_align(o, 0);
+    if (a < LV_ALIGN_BOTTOM_LEFT || a > LV_ALIGN_BOTTOM_RIGHT) return;
+    lv_obj_align(o, (lv_align_t)(a - LV_ALIGN_BOTTOM_LEFT + LV_ALIGN_TOP_LEFT), lv_obj_get_style_x(o, 0), -lv_obj_get_style_y(o, 0) - t.top);
+}
+
 static void build_tile(lv_obj_t *board, int idx, const Slot &s)
 {
     Tile &t = s_tiles[idx];
@@ -568,6 +547,19 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
 
     t.minus = lv_obj_get_child(make_zone(t.box, idx, false, cw, ch), 0);
     t.plus = lv_obj_get_child(make_zone(t.box, idx, true, cw, ch), 0);
+
+    // The upper one of two stacked tiles: the menu button is on its lower edge, so
+    // the name plate goes to the top (user's choice) and the rest below it. The
+    // code below still counts on a plate at the bottom, but only 8 px of it is left.
+    if (s.rot == 0 && s.y == 0 && s.w == SCR_W && s.h == SCR_H / 2) {
+        t.top = 36;
+        lv_obj_set_style_pad_top(t.box, t.top, 0);
+        lv_obj_set_style_pad_bottom(t.box, -8, 0);
+        lv_obj_set_y(lv_obj_get_parent(t.minus), -t.top);   // the whole tile stays tappable
+        lv_obj_set_y(lv_obj_get_parent(t.plus), -t.top);
+        ch -= t.top - 8;
+        t.ch = (int16_t)ch;
+    }
 
     bool small = ch < 140 || cw < 140;
     const lv_font_t *name_font = small ? &lv_font_montserrat_14 : &lv_font_montserrat_18;
@@ -701,6 +693,7 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
             lv_obj_set_style_shadow_width(b, 0, 0);
             lv_obj_set_style_radius(b, theme::rad(10), 0);
             lv_obj_align(b, dir ? LV_ALIGN_BOTTOM_RIGHT : LV_ALIGN_BOTTOM_LEFT, dir ? -4 : 4, -2);
+            if (t.top) to_top(t, b);
             lv_obj_t *l = theme::label(b, dir ? LV_SYMBOL_RIGHT : LV_SYMBOL_LEFT, &lv_font_montserrat_16, theme::text());
             lv_obj_center(l);
             uintptr_t u = s.switcher | (dir << 8);
@@ -731,7 +724,7 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
     if (t.low) status_h = BADGE_H - 5;   // clear of the + sign
     else if (!t.big) {
         auto room = [&] { return plate_y - 3 - digits_h - 2 - frame; };
-        if (ch < 130 && room() < BADGE_H_MIN + 4) {
+        if (ch < 140 && room() < BADGE_H_MIN + 4) {
             lf = theme::life_font(cw - 2 * 36, lv_font_get_line_height(lf) - 1);
             digits_h = digit_height(lf);
         }
@@ -808,7 +801,8 @@ static void build_tile(lv_obj_t *board, int idx, const Slot &s)
     t.flash = lv_obj_create(t.box);
     theme::plain(t.flash);
     lv_obj_clear_flag(t.flash, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_set_size(t.flash, cw, ch);
+    lv_obj_set_size(t.flash, cw, t.top ? h : ch);
+    lv_obj_set_y(t.flash, -t.top);
     lv_obj_set_style_bg_color(t.flash, theme::bad(), 0);
     lv_obj_add_flag(t.flash, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_to_index(t.flash, 0);   // under everything on the tile
@@ -962,15 +956,15 @@ static void style_round(lv_obj_t *b, lv_color_t c, lv_color_t icon)
 
 static lv_color_t contrast(lv_color_t c) { return lv_color_brightness(c) > 170 ? lv_color_black() : lv_color_white(); }
 
-// Menu sits dead center; undo pops up beside it for a few seconds after a
-// change, along the gap between tiles (below it when players sit on the sides;
+// Menu sits where tiles meet (seats.h); undo pops up beside it for a few seconds after a
+// change, along the gap between tiles (below or above it when that gap is upright;
 // left of it in the bar, where pass turn is on the right).
 static void center_points(lv_point_t menu, lv_point_t *undo)
 {
-    int n = session_game().num_players();
-    bool side_cols = table_view() && shown_count() >= 3;
-    bool bar = (ViewMode)session_settings().view == ViewMode::Single || double_bar();
-    *undo = side_cols ? lv_point_t{menu.x, (lv_coord_t)(menu.y + (MENU_D + UNDO_RING) / 2 + 3)}
+    const int n = shown_count();
+    const int side = n > 1 ? seats::undo_side(n, seating(n)) : 0;
+    bool bar = n <= 1 || double_bar();
+    *undo = side ? lv_point_t{menu.x, (lv_coord_t)(menu.y + side * ((MENU_D + UNDO_RING) / 2 + 3))}
                       : lv_point_t{(lv_coord_t)(menu.x + (bar ? -1 : 1) * ((MENU_D + UNDO_RING) / 2 + 3)), menu.y};
     s_avoid[0] = {(lv_coord_t)(menu.x - MENU_D / 2), (lv_coord_t)(menu.y - MENU_D / 2),
                   (lv_coord_t)(menu.x + MENU_D / 2), (lv_coord_t)(menu.y + MENU_D / 2)};
@@ -1233,6 +1227,7 @@ static void refresh_tile(Tile &t)
         lv_obj_set_y(t.minus, -up);
         lv_obj_set_y(t.plus, -up);
     }
+    if (t.top) { to_top(t, t.head); if (init) to_top(t, t.init); }
     lv_obj_set_width(t.head, head_w);
     if (t.head_h > 26) {   // a big name that doesn't fit beside the buttons gets smaller
         lv_point_t nsz;
@@ -1592,6 +1587,16 @@ void ui_rebuild()
     s_bar_y = menu.y;
     center_points(menu, &undo);
     for (int i = 0; i < s_tile_count; i++) build_tile(scr, i, slots[i]);
+    if (s_empty.x2) {
+        lv_obj_t *e = lv_obj_create(scr);
+        theme::plain(e);
+        lv_obj_clear_flag(e, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_pos(e, s_empty.x1 + GAP, s_empty.y1 + GAP);
+        lv_obj_set_size(e, lv_area_get_width(&s_empty) - 2 * GAP, lv_area_get_height(&s_empty) - 2 * GAP);
+        lv_obj_set_style_radius(e, theme::rad(14), 0);
+        lv_obj_set_style_bg_color(e, theme::surface(), 0);
+        lv_obj_set_style_bg_opa(e, LV_OPA_50, 0);
+    }
     build_center(scr, menu, undo);
     s_undo_until = 0;
     ui_refresh_all();
@@ -1668,7 +1673,15 @@ static void pick_show(int step)
 
 static void pick_tap_cb(lv_event_t *)
 {
-    if (s_pick_done) pick_end();     // only once it has stopped
+    if (!s_pick_done) return;        // only once it has stopped
+    lv_point_t p;
+    lv_indev_get_point(lv_indev_get_act(), &p);
+    const bool banner = _lv_area_is_point_on(&s_pick_banner->coords, &p, 0);
+    const bool menu = !banner && _lv_area_is_point_on(&s_avoid[0], &p, 0);
+    const bool undo = !banner && undo_shown() && _lv_area_is_point_on(&s_avoid[1], &p, 0);
+    pick_end();
+    if (menu) menu_cb(nullptr);      // a center button the banner leaves in view works with the same tap
+    else if (undo) undo_cb(nullptr);
 }
 
 static void pick_build()
@@ -1683,22 +1696,24 @@ static void pick_build()
     lv_obj_set_size(s_pick_layer, SCR_W, SCR_H);
     lv_obj_add_flag(s_pick_layer, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(s_pick_layer, pick_tap_cb, LV_EVENT_CLICKED, nullptr);
-    if (s_pick_tiles) {
-        for (int i = 0; i < s_tile_count; i++) {
+    // Dims go over the tiles, under the center buttons: the menu button is never
+    // dimmed. One per player, or one for everything if not all players are here.
+    for (int i = 0; i < (s_pick_tiles ? s_tile_count : 1); i++) {
+        lv_obj_t *d = lv_obj_create(lv_scr_act());
+        lv_obj_move_to_index(d, lv_obj_get_index(s_undo_btn));
+        theme::plain(d);
+        lv_obj_set_style_bg_color(d, lv_color_black(), 0);
+        lv_obj_clear_flag(d, LV_OBJ_FLAG_CLICKABLE);
+        if (s_pick_tiles) {
             const Slot &sl = s_tiles[i].slot;
-            lv_obj_t *d = lv_obj_create(lv_scr_act());
-            lv_obj_move_to_index(d, lv_obj_get_index(s_undo_btn));   // over the tiles, under the center buttons
-            theme::plain(d);
             lv_obj_set_pos(d, sl.x + GAP, sl.y + GAP);
             lv_obj_set_size(d, sl.w - 2 * GAP, sl.h - 2 * GAP);
             lv_obj_set_style_radius(d, theme::rad(14), 0);
-            lv_obj_set_style_bg_color(d, lv_color_black(), 0);
-            lv_obj_clear_flag(d, LV_OBJ_FLAG_CLICKABLE);
-            s_pick_dim[i] = d;
+        } else {
+            lv_obj_set_size(d, SCR_W, SCR_H);
+            lv_obj_set_style_bg_opa(d, LV_OPA_60, 0);
         }
-    } else {
-        lv_obj_set_style_bg_color(s_pick_layer, lv_color_black(), 0);
-        lv_obj_set_style_bg_opa(s_pick_layer, LV_OPA_60, 0);
+        s_pick_dim[i] = d;
     }
     s_pick_banner = lv_obj_create(s_pick_layer);
     theme::plain(s_pick_banner);

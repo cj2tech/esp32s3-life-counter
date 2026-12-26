@@ -89,6 +89,7 @@ uint8_t link_want();          // this board's LINK_W_* (host: AUTO or MANUAL for
 // Lobby: every board (the host too) picks its own players; joined boards
 // wait until the host taps Start game. After that, boards that join go
 // straight in.
+int     link_view_players(int players, uint8_t *out);     // this board's share of a new game, 0 = not linked
 void    link_set_players(uint8_t want, uint8_t mask);   // this board: LINK_W_*, mask for LINK_W_MANUAL
 bool    link_started();
 bool    link_waiting();       // joined board: waiting for the host to start

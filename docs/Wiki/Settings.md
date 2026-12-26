@@ -8,16 +8,17 @@ Tap the menu button, then **Settings**. The tabs are along the bottom.
 |---|---|
 | Who goes first? | Picks a random player |
 | Reset life | Starts over with the same players and rules |
-| New game | Starts over with the choices below |
+| New game | Asks for the players, starting life and seating, then [starts](Playing-a-Game#starting-a-game) |
 | View | How many players this board shows ([views](Playing-a-Game)) |
 | This device is | The player this board belongs to |
-| Starting life total | 20, 30, 40, or any number up to 999 |
-| Players | 1 to 8 |
+| Change seating | Who sits where. The game goes on. Not shown with one tile |
+| Starting life total | 20, 30, 40, or any number up to 999, for the next new game |
+| Players | 1 to 8. Tap a number to start a new game with that many players |
 | Commander damage | Tracks it. 40 life turns this on; 20 and 30 turn it off |
 | Commander damage also lowers life | On is the official rule |
 | Turns | [Turn tracker, timer and alert](Playing-a-Game) |
 
-Starting life, players and commander damage only count from the next **New game**.
+Starting life and commander damage only count from the next new game.
 
 ## Device
 

@@ -41,7 +41,12 @@ constexpr int UNDO_SECS_DEFAULT = 5;
 inline int undo_secs(const Settings &s) { return s.undo_secs ? s.undo_secs : UNDO_SECS_DEFAULT; }
 
 // Players this board shows in its view, in seat order (Single: 1, Duo: 2, ...). Returns the count.
-int  session_view_players(uint8_t *out);
+// players: as if the game had that many (0 = as many as it has).
+int  session_view_players(uint8_t *out, int players = 0);
+
+// Seating picked for that many tiles (ui/seats.h), kept on this board.
+int  session_seating(int tiles);
+void session_set_seating(int tiles, int layout);
 
 void session_init();                 // loads the saved game or starts Commander, 4 players
 game::Game &session_game();

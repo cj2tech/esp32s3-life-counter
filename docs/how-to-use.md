@@ -6,10 +6,15 @@ The board always starts here, also after it was switched off:
 
 - **Resume** goes back to the game in progress. It shows the number of players, the
   game type and the turn.
-- **Start 20 Life** and **Start 40 Life** start a new game with as many players as last
-  time, then pick who goes first. 40 life is a Commander game.
+- **New Game** asks how many players, the starting life and who sits where.
+- **Start 20 Life** is for two players, and **Start 40 Life** is a Commander game for
+  four. Both only ask who sits where.
 - **Sync Play** turns Sync on and opens it, to link boards.
 - **Settings** opens the menu.
+
+**Who sits where?** shows a picture of each way to place the players: across from each
+other, at the ends, or all facing one way. Tap one, and the board starts the game and
+picks who goes first.
 
 **Settings > Device > Return to Title** brings you back here.
 
@@ -17,8 +22,8 @@ The board always starts here, also after it was switched off:
 
 - **Tap** the right half of a tile for +1 or the left half for -1. **Hold** for
   steps of 5.
-- The **center button** opens the menu. After a change, an orange **undo**
-  button appears near it with a countdown.
+- The round **menu button** between the tiles opens the menu. After a change, an
+  orange **undo** button appears near it with a countdown.
 - A player at 0 life, 10 poison, or 21 commander damage from one opponent is
   out, and a skull replaces the life total. Undo or + brings them back.
 
@@ -47,7 +52,7 @@ tap its **+** for +1, and hold for steps of 5.
 
 ## Settings
 
-- **Game:** who goes first, new game, view, starting life (20, 30, 40 or custom),
+- **Game:** who goes first, reset life, new game, view, change seating, starting life,
   number of players, turn tracker and rules.
 - **Device:** return to the title page, sound, brightness, undo time, battery, theme,
   About and factory reset.

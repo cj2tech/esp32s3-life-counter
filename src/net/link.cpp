@@ -363,18 +363,17 @@ static void show_share(uint8_t mask)
 // (5 players on 2 boards: 2 + 3). More boards than players: one each.
 static bool s_lobby_open = false;   // host: seating screen open (waiting boards count in the split)
 
-static void split_players()
+// The share of each board in a game with n players (0 = whole table).
+static void shares(int n, uint8_t *mask)
 {
-    int n = session_game().num_players();
     uint8_t all = (uint8_t)((1 << n) - 1), taken = 0;
     int autos[LINK_MAX_BOARDS], k = 0;
     for (int i = 0; i < LINK_MAX_BOARDS; i++) {
-        Seat &st = s_roster.slot[i];
+        const Seat &st = s_roster.slot[i];
+        mask[i] = 0;
         if (!st.id) continue;
-        uint8_t m = 0;
-        if (st.want == LINK_W_MANUAL) { m = st.asked & all & (uint8_t)~taken; taken |= m; }
+        if (st.want == LINK_W_MANUAL) { mask[i] = st.asked & all & (uint8_t)~taken; taken |= mask[i]; }
         else if (st.want == LINK_W_AUTO) autos[k++] = i;
-        if (st.want != LINK_W_AUTO && st.mask != m) { st.mask = m; s_dirty = true; }
     }
     uint8_t free_players[MAX_PLAYERS];
     int f = 0;
@@ -385,9 +384,38 @@ static void split_players()
         uint8_t m = 0;
         for (int c = 0; c < size && at < f; c++) m |= (uint8_t)(1 << free_players[at++]);
         if (k == 1 && !taken) m = 0;   // alone on automatic: the whole table
-        Seat &st = s_roster.slot[autos[j]];
-        if (st.mask != m) { st.mask = m; s_dirty = true; }
+        mask[autos[j]] = m;
     }
+}
+
+static void split_players()
+{
+    uint8_t m[LINK_MAX_BOARDS];
+    shares(session_game().num_players(), m);
+    for (int i = 0; i < LINK_MAX_BOARDS; i++) {
+        Seat &st = s_roster.slot[i];
+        if (st.id && st.mask != m[i]) { st.mask = m[i]; s_dirty = true; }
+    }
+}
+
+// Players this board will show in a game with n players, in seat order. 0: not
+// linked to another board, so the view decides.
+int link_view_players(int n, uint8_t *out)
+{
+    if (!link_is_client() && (s_status != LinkStatus::Hosting || link_boards() < 2)) return 0;
+    uint8_t all[LINK_MAX_BOARDS];
+    shares(n, all);
+    const uint8_t m = all[link_is_client() ? s_slot : 0];
+    const int k = popcount8(m);
+    int start = 0, cnt = 0;
+    if (k == 0 || k >= n || k > 4) {   // the whole table
+        for (int i = 0; i < n; i++) out[i] = (uint8_t)i;
+        return n;
+    }
+    for (int i = 0; i < n; i++)
+        if ((m & (1 << i)) && !(m & (1 << ((i + n - 1) % n)))) { start = i; break; }
+    for (int j = 0; j < n; j++) if (m & (1 << (start + j) % n)) out[cnt++] = (uint8_t)((start + j) % n);
+    return cnt;
 }
 
 static void copy_name(char *dst, const char *src)
