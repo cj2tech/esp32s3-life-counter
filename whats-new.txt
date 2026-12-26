@@ -1,6 +1,1 @@
-Added: New Game on the title page asks how many players, the starting life and who sits where
-Added: choose how the tiles are placed, for 2 to 8 players. Change it during a game with Change seating in Settings > Game
-Changed: Start 20 Life is for two players, Start 40 Life is a Commander game for four
-Changed: the menu button sits where the tiles meet
-Fixed: the number of players in Settings > Game works again
-Fixed: "Who goes first?" no longer dims the menu button on boards that show only some players
+Fixed: New Game asks who sits where in every view, and shows the whole table

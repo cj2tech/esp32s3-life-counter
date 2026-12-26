@@ -86,6 +86,9 @@ Pick one in **Settings > Game**:
 **This device is** sets which player the board belongs to. In Single and Duo, the arrows
 next to a name switch to another player.
 
+A new game always shows the whole table, except on linked boards. Pick a view again after it
+starts.
+
 ## New game
 
 Use the [title page](#title-page), or **Settings > Game**:
