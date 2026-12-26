@@ -32,6 +32,14 @@ which also lists their copyright holders.
 | Poppins | Gradient numbers |
 | Fredoka | Bubblegum numbers |
 | Inter | Light and Dark numbers |
+| Grenze Gotisch | Stained Glass numbers |
+| Pirata One | Blood Moon numbers |
+| Comfortaa | Deep Sea numbers |
+| Amarante | Old Forest numbers |
+| Architects Daughter | Blueprint numbers |
+| Limelight | Artificer numbers |
+| Saira Stencil One | Lava numbers |
+| Handjet | Handheld numbers |
 
 ## Icons
 

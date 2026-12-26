@@ -98,6 +98,14 @@ static const DieLook DICE[theme::NUM_THEMES] = {
     {0xFF6FB5, 0xFF9CCE, 0xFFF0F8, 0x7A1450, 0},          // Bubblegum: candy pink
     {0xEFEFEF, 0xEFEFEF, 0x000000, 0x000000, 0},          // Light: black on white
     {0x141414, 0x141414, 0xFFFFFF, 0xFFFFFF, 0},          // Dark: white on black
+    {0x4A1080, 0xC2182E, 0x24242C, 0xFFF6E0, 0x7A1FB0},   // Stained Glass: ruby to violet pane, lead edge
+    {0x4A0810, 0x7D0F1C, 0xF1E4D3, 0xF1E4D3, 0},          // Blood Moon: blood red, bone edge
+    {0x0A5E6E, 0x12A79C, 0xB8FFF4, 0xFFFFFF, 0x0B4A8C},   // Deep Sea: aqua sinking into blue
+    {0x4A3018, 0x7A5230, 0xB5C04A, 0xF0EBD6, 0},          // Old Forest: carved wood, moss edge
+    {0x0D438A, 0x0D438A, 0xFFFFFF, 0xFFFFFF, 0},          // Blueprint: white lines on blue
+    {0x7A4418, 0xE0A060, 0x4A2810, 0x2A1608, 0xA85E28},   // Artificer: polished copper
+    {0x240A04, 0x240A04, 0xFF6A13, 0xFFB03A, 0},          // Lava: black rock, glowing cracks
+    {0x306230, 0x8BAC0F, 0x0F380F, 0x0F380F, 0},          // Handheld: two greens
 };
 
 // Coin look per theme, in THEME_ order: heads, then tails.
@@ -114,6 +122,14 @@ static const CoinLook COINS[theme::NUM_THEMES][2] = {
     {{0xFF9CCE, 0xFFF0F8, 0x7A1450, 0}, {0x8FE8C8, 0xF0FFF8, 0x145A46, 0}},                  // Bubblegum: pink / mint
     {{0xEFEFEF, 0x000000, 0x000000, 0}, {0x171717, 0x757575, 0xFFFFFF, 0}},                  // Light: white / black
     {{0x141414, 0xFFFFFF, 0xFFFFFF, 0}, {0xE8E8E8, 0x8A8A8A, 0x000000, 0}},                  // Dark: black / white
+    {{0xF2B632, 0x24242C, 0x3A1040, 0xE0560E}, {0x2A6AE0, 0x24242C, 0xFFF6E0, 0x6A1FB0}},    // Stained Glass: amber / sapphire pane
+    {{0xC4162B, 0x4A0810, 0xF1E4D3, 0}, {0xE6D8C4, 0x8C7A68, 0x5A0C16, 0}},                  // Blood Moon: red moon / bone
+    {{0x1FD1C2, 0xD8FFFA, 0x03303C, 0x0B7FA0}, {0xFF8A78, 0xFFE4DC, 0x5A1810, 0xC0506A}},    // Deep Sea: aqua / coral
+    {{0x7A5230, 0x3A2410, 0xF0EBD6, 0}, {0x5E8038, 0x2C4018, 0xF0EBD6, 0}},                  // Old Forest: wood / leaf
+    {{0x0D438A, 0xFFFFFF, 0xFFFFFF, 0}, {0xE8F2FF, 0x7FC4FF, 0x0B3A78, 0}},                  // Blueprint: line drawing / inked in
+    {{0xE0A060, 0x7A4418, 0x2A1608, 0xA85E28}, {0xB8BCC0, 0x5E6468, 0x1E2226, 0x767C82}},    // Artificer: copper / steel
+    {{0x240A04, 0xFF6A13, 0xFFB03A, 0}, {0xFF6A13, 0xFFD23A, 0x1E0A06, 0}},                  // Lava: cooled / molten
+    {{0x9BBC0F, 0x306230, 0x0F380F, 0}, {0x306230, 0x9BBC0F, 0xE0F0A0, 0}},                  // Handheld: light / dark green
 };
 
 static float cover(float d) { return clamp01(d + 0.5f); }   // edge smoothing: d = pixels inside

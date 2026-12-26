@@ -16,6 +16,7 @@ static constexpr uint32_t SAMPLE_RATE = 32000;   // the coin rings up to 11.7 kH
 static constexpr uint32_t MCLK_MULT   = 384;     // ES8311 coeff table entry used by vendor demo
 
 enum Voice : uint8_t { V_SINE, V_HORN, V_BELL, V_TRI, V_PULSE, V_SAW, V_PLUCK, V_GLASS, V_SWEEP, V_BOX,
+                       V_ORGAN, V_GHOST, V_BUBBLE, V_FLUTE, V_WOOD, V_PENCIL, V_CLANK, V_RUMBLE, V_SQUARE,
                        V_COIN,     // the whole coin toss (coin_sound.h), freq and ms unused
                        V_DEATH,    // the two bell tolls (bell_sound.h), freq and ms unused
                        V_CLIP };   // a recorded clip: freq = Clip, ms unused
@@ -72,6 +73,13 @@ static bool i2s_init()
     return i2s_channel_enable(s_tx) == ESP_OK;
 }
 
+static float noise()   // white noise, -1..1
+{
+    static uint32_t r = 0x1234567;
+    r ^= r << 13; r ^= r >> 17; r ^= r << 5;
+    return (float)(int32_t)r / 2147483648.0f;
+}
+
 static void play_note(const Note &n)
 {
     static int16_t buf[256 * 2];                     // 256 stereo frames
@@ -84,10 +92,15 @@ static void play_note(const Note &n)
     else if (n.voice == V_SAW) amp = 5500.0f;
     else if (n.voice == V_PLUCK || n.voice == V_BOX) amp = 7500.0f;
     else if (n.voice == V_GLASS || n.voice == V_SWEEP) amp = 7000.0f;
-    const bool long_tail = held && (n.voice == V_HORN || n.voice == V_SAW || n.voice == V_SINE || n.voice == V_TRI);
+    else if (n.voice == V_SQUARE) amp = 4500.0f;
+    else if (n.voice == V_RUMBLE) amp = 6500.0f;
+    else if (n.voice == V_GHOST || n.voice == V_BUBBLE || n.voice == V_FLUTE || n.voice == V_WOOD) amp = 8500.0f;
+    const bool long_tail = held && (n.voice == V_HORN || n.voice == V_SAW || n.voice == V_SINE || n.voice == V_TRI
+                                   || n.voice == V_ORGAN || n.voice == V_GHOST || n.voice == V_FLUTE);
     const uint32_t fade_out = long_tail ? SAMPLE_RATE / 25 : fade;   // held notes: 40 ms tail
     const float w = 2.0f * (float)M_PI * n.freq / SAMPLE_RATE;
     float phase = 0, phase2 = 0;   // phase2: the detuned second saw
+    float hiss = 0;                // smoothed noise (flute, pencil, rumble)
 
     for (uint32_t done = 0; done < total;) {
         uint32_t frames = min<uint32_t>(256, total - done);
@@ -151,6 +164,61 @@ static void play_note(const Note &n)
                 float t = (float)k / SAMPLE_RATE;
                 phase += w;
                 v = (sinf(phase) + 0.25f * sinf(4 * phase)) * expf(-t / (held ? 0.25f : 0.08f));
+            } else if (n.freq && n.voice == V_ORGAN) {
+                // Pipe organ: stacked octaves and a fifth, slow to speak
+                float t = (float)k / SAMPLE_RATE;
+                phase += w;
+                v = (sinf(phase) + 0.6f * sinf(2 * phase) + 0.35f * sinf(3 * phase) + 0.3f * sinf(4 * phase) + 0.15f * sinf(8 * phase))
+                    * (1 - expf(-t / 0.012f));
+            } else if (n.freq && n.voice == V_GHOST) {
+                // Ghostly wail: slides up from below, wide slow wobble
+                float t = (float)k / SAMPLE_RATE;
+                float f = 1.0f - 0.12f * expf(-t / 0.04f);
+                if (held) f *= 1.0f + 0.022f * sinf(2.0f * (float)M_PI * 5.5f * t);
+                phase += w * f;
+                v = sinf(phase) + 0.2f * sinf(2 * phase) + 0.12f * sinf(3 * phase);
+            } else if (n.freq && n.voice == V_BUBBLE) {
+                // Water drop: a short tone that shoots upward
+                float t = (float)k / SAMPLE_RATE;
+                phase += w * (0.7f + 9.0f * t);
+                v = 1.3f * sinf(phase) * expf(-t / (held ? 0.12f : 0.035f));
+            } else if (n.freq && n.voice == V_FLUTE) {
+                // Wooden flute: soft tone, a little breath, gentle vibrato
+                float t = (float)k / SAMPLE_RATE;
+                float f = held && t > 0.12f ? 1.0f + 0.006f * sinf(2.0f * (float)M_PI * 5.0f * t) : 1.0f;
+                phase += w * f;
+                hiss += 0.25f * (noise() - hiss);
+                v = (sinf(phase) + 0.18f * sinf(2 * phase) + 0.08f * sinf(3 * phase) + 0.22f * hiss) * (1 - expf(-t / 0.018f));
+            } else if (n.freq && n.voice == V_WOOD) {
+                // Wood block: hollow knock
+                float t = (float)k / SAMPLE_RATE;
+                phase += w;
+                v = (sinf(phase) + 0.6f * sinf(w * 2.42f * k) * expf(-t / 0.008f)) * expf(-t / 0.028f) * 1.2f;
+            } else if (n.voice == V_PENCIL) {
+                // Pencil stroke on paper: grainy noise that swells and stops
+                float t = (float)k / total;
+                float x = noise();
+                hiss += 0.35f * (x - hiss);
+                v = 1.6f * (x - hiss) * sinf((float)M_PI * sqrtf(t)) * (0.65f + 0.35f * sinf(2.0f * (float)M_PI * 55.0f * k / SAMPLE_RATE));
+            } else if (n.freq && n.voice == V_CLANK) {
+                // Struck metal: partials that don't line up, the high ones die first
+                float t = (float)k / SAMPLE_RATE, x = w * k;
+                const float d = held ? 0.32f : 0.05f;
+                v = sinf(x) * expf(-t / d) + 0.7f * sinf(1.51f * x) * expf(-t / (d * 0.7f)) + 0.6f * sinf(2.32f * x) * expf(-t / (d * 0.5f))
+                    + 0.4f * sinf(3.87f * x) * expf(-t / (d * 0.25f));
+            } else if (n.freq && n.voice == V_RUMBLE) {
+                // Eruption: an overdriven low tone with crackling noise, falling away
+                float t = (float)k / SAMPLE_RATE;
+                phase += w * (1.0f + 0.5f * expf(-t / 0.02f));
+                hiss += 0.12f * (noise() - hiss);
+                v = sinf(phase) + 0.5f * sinf(2 * phase) + 1.6f * hiss;
+                v = 1.4f * tanhf(2.2f * v) * expf(-t / (held ? 0.30f : 0.07f));
+            } else if (n.freq && n.voice == V_SQUARE) {
+                // Pocket game: plain square wave that fades like the old sound chip, in steps
+                float t = (float)k / SAMPLE_RATE;
+                phase += w;
+                float vol = held ? (float)(15 - min<int>(15, (int)(t / 0.035f))) / 15 : 1.0f;
+                v = phase < (float)M_PI ? vol : -vol;
             } else if (n.freq) {
                 phase += w;
                 v = sinf(phase);
@@ -307,6 +375,30 @@ static const SoundSet SETS[] = {
     // Dark: soft, low, muted tones
     {V_TRI,   {{330, 120}, {440, 120}, {659, 300}}, {{900, 15}}, {{784, 25}}, {{440, 25}},
               {{659, 150}, {0, 100}}, 3},
+    // Stained Glass: a small church organ
+    {V_ORGAN, {{392, 130}, {523, 130}, {659, 130}, {587, 130}, {784, 600}}, {{1047, 30}}, {{784, 45}}, {{523, 45}},
+              {{784, 140}, {0, 40}, {1047, 200}, {0, 80}}, 2},
+    // Blood Moon: a ghost in a minor key
+    {V_GHOST, {{440, 150}, {523, 150}, {659, 150}, {622, 700}}, {{880, 35}}, {{784, 60}}, {{415, 60}},
+              {{880, 260}, {831, 260}, {0, 60}}, 2},
+    // Deep Sea: bubbles
+    {V_BUBBLE, {{420, 70}, {560, 70}, {480, 60}, {700, 70}, {620, 60}, {880, 70}, {0, 30}, {1175, 300}}, {{1300, 30}}, {{1000, 60}},
+               {{560, 60}}, {{900, 80}, {1200, 80}, {1500, 80}, {0, 100}}, 3},
+    // Old Forest: a wooden flute, and wood blocks for the buttons
+    {V_FLUTE, {{587, 140}, {698, 70}, {784, 140}, {880, 70}, {1047, 140}, {880, 550}}, {{900, 45, V_WOOD}}, {{1050, 55, V_WOOD}},
+              {{620, 55, V_WOOD}}, {{1175, 120}, {1397, 120}, {0, 90}}, 3},
+    // Blueprint: pencil strokes, then a clear bell when the drawing is done
+    {V_PENCIL, {{1, 110}, {0, 40}, {1, 110}, {0, 40}, {1, 200}, {0, 50}, {1568, 450, V_BELL}}, {{1, 35}}, {{1, 25}, {1760, 40, V_BELL}},
+               {{1, 25}, {1175, 40, V_BELL}}, {{1760, 110, V_BELL}, {1397, 110, V_BELL}, {0, 80}}, 3},
+    // Artificer: hammer, gears and ringing metal
+    {V_CLANK, {{700, 70}, {900, 50}, {700, 70}, {900, 50}, {1100, 50}, {1300, 50}, {523, 600}}, {{1500, 35}}, {{1250, 55}}, {{700, 55}},
+              {{1047, 90}, {1319, 90}, {0, 90}}, 3},
+    // Lava: an eruption
+    {V_RUMBLE, {{220, 130}, {262, 130}, {330, 130}, {294, 700}}, {{520, 35}}, {{440, 60}}, {{262, 60}},
+               {{440, 130}, {330, 130}, {0, 70}}, 3},
+    // Handheld: a pocket game
+    {V_SQUARE, {{659, 70}, {784, 70}, {988, 70}, {880, 70}, {1319, 480}}, {{1760, 14}}, {{988, 20}, {1319, 25}}, {{988, 20}, {740, 25}},
+               {{1319, 60}, {988, 60}, {1319, 60}, {0, 120}}, 2},
 };
 static constexpr int NUM_SETS = sizeof(SETS) / sizeof(SETS[0]);
 

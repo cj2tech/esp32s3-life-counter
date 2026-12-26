@@ -57,7 +57,9 @@ LV_FONT_DECLARE(font_bold_19);   // Montserrat Bold, ASCII: warnings
 namespace theme {
 
 // Themes (Menu > Settings > Theme). Index is saved in Settings::theme.
-enum : uint8_t { THEME_MODERN, THEME_RETRO, THEME_ARCADE, THEME_NEON, THEME_FANTASY, THEME_CODE, THEME_GLASS, THEME_GRADIENT, THEME_CANDY, THEME_LIGHT, THEME_DARK, NUM_THEMES };
+// Add new ones at the end, so saved choices stay the same.
+enum : uint8_t { THEME_MODERN, THEME_RETRO, THEME_ARCADE, THEME_NEON, THEME_FANTASY, THEME_CODE, THEME_GLASS, THEME_GRADIENT, THEME_CANDY, THEME_LIGHT, THEME_DARK,
+                 THEME_STAINED, THEME_BLOOD, THEME_SEA, THEME_FOREST, THEME_BLUEPRINT, THEME_ARTIFICER, THEME_LAVA, THEME_HANDHELD, NUM_THEMES };
 void        set_theme(int i);
 int         current();
 const char *name(int i);

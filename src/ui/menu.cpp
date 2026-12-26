@@ -875,7 +875,7 @@ static void build_settings_tab(lv_obj_t *tab)
         lv_obj_set_style_border_color(b, theme::preview_accent(i), 0);
         lv_obj_set_style_border_width(b, on ? 3 : 0, 0);
         lv_obj_t *l = theme::label(b, theme::name(i), &lv_font_montserrat_14, theme::preview_accent(i));
-        if (i == theme::THEME_CANDY) lv_obj_set_style_text_letter_space(l, -1, 0);   // "Bubblegum" is the widest name
+        if (i == theme::THEME_CANDY || i == theme::THEME_STAINED || i == theme::THEME_BLOOD) lv_obj_set_style_text_letter_space(l, -1, 0);   // the widest names
         lv_obj_center(l);
     }
 #endif

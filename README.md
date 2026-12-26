@@ -27,14 +27,14 @@ to eight boards into one game.
 - **Turn tracker** with a timer and an optional time alert
 - **Tools:** 3D dice and coins, planar die, calculator, floating mana, and "who goes first?"
 - **Linked boards** over ESP-NOW, with no Wi-Fi network needed
-- **11 themes**, each with its own colors, numbers and sounds
+- **19 themes**, each with its own colors, numbers and sounds
 - **Updates** from GitHub over Wi-Fi, or straight from another board
 - **Battery level** with low-battery warnings
 - Games and settings are saved and survive a restart
 
 ![Dice, floating mana, calculator, dungeons, history and linked boards](docs/images/features.png)
 
-![All eleven themes](docs/images/themes.png)
+![All nineteen themes](docs/images/themes.png)
 
 The [wiki](https://github.com/cj2tech/esp32s3-life-counter/wiki) explains how to set it up
 and use it, with pictures. [How to use it](docs/how-to-use.md) is a short version, and the

@@ -29,10 +29,10 @@ Starting life and commander damage only count from the next new game.
 - **Brightness**: a darker screen makes the battery last longer.
 - **Undo button shows for**: 3 to 30 seconds.
 - **Battery**: the level. The board warns at 15% and again at 5%.
-- **Theme**: eleven looks, each with its own colors, numbers and sounds (see below).
+- **Theme**: nineteen looks, each with its own colors, numbers and sounds (see below).
 - **About**: the version, license and credit.
 
-![All eleven themes](images/themes.png)
+![All nineteen themes](images/themes.png)
 
 ## Sync
 

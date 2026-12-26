@@ -1022,7 +1022,7 @@ static void build_center(lv_obj_t *scr, lv_point_t menu, lv_point_t undo)
     // orange stands out while it is up; brighter as a ring on dark outline themes
     // (Gradient: pink into orange, so the hue shift stays warm)
     style_round(b, lv_color_hex(theme::light() ? 0xD9730D : theme::outline() ? 0xF0A030
-                                : theme::current() == theme::THEME_GRADIENT ? 0xF0457A : 0xC77A1A), lv_color_white());
+                                : theme::current() == theme::THEME_GRADIENT || theme::current() == theme::THEME_STAINED ? 0xF0457A : 0xC77A1A), lv_color_white());
     lv_obj_add_flag(s_undo_btn, LV_OBJ_FLAG_HIDDEN);
     lv_obj_t *mb = round_btn(scr, menu, MENU_D, ICON_MENU, menu_cb);
     s_menu_btn = mb;

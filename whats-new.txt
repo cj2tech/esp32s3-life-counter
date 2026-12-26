@@ -1,2 +1,1 @@
-Changed: The Game and Device settings are grouped in boxes
-Changed: The Hi-Contrast theme is now Light, the opposite of Dark
+Added: Eight new themes: Stained Glass, Blood Moon, Deep Sea, Old Forest, Blueprint, Artificer, Lava and Handheld, each with its own colors, numbers, skull, dice, coins and sounds

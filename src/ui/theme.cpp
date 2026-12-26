@@ -91,6 +91,78 @@ LV_FONT_DECLARE(font_num_dark_48);
 LV_FONT_DECLARE(font_num_dark_64);
 LV_FONT_DECLARE(font_num_dark_96);
 LV_FONT_DECLARE(font_num_dark_140);
+LV_FONT_DECLARE(font_num_stained_24);
+LV_FONT_DECLARE(font_num_stained_28);
+LV_FONT_DECLARE(font_num_stained_32);
+LV_FONT_DECLARE(font_num_stained_36);
+LV_FONT_DECLARE(font_num_stained_40);
+LV_FONT_DECLARE(font_num_stained_48);
+LV_FONT_DECLARE(font_num_stained_64);
+LV_FONT_DECLARE(font_num_stained_96);
+LV_FONT_DECLARE(font_num_stained_140);
+LV_FONT_DECLARE(font_num_blood_24);
+LV_FONT_DECLARE(font_num_blood_28);
+LV_FONT_DECLARE(font_num_blood_32);
+LV_FONT_DECLARE(font_num_blood_36);
+LV_FONT_DECLARE(font_num_blood_40);
+LV_FONT_DECLARE(font_num_blood_48);
+LV_FONT_DECLARE(font_num_blood_64);
+LV_FONT_DECLARE(font_num_blood_96);
+LV_FONT_DECLARE(font_num_blood_140);
+LV_FONT_DECLARE(font_num_sea_24);
+LV_FONT_DECLARE(font_num_sea_28);
+LV_FONT_DECLARE(font_num_sea_32);
+LV_FONT_DECLARE(font_num_sea_36);
+LV_FONT_DECLARE(font_num_sea_40);
+LV_FONT_DECLARE(font_num_sea_48);
+LV_FONT_DECLARE(font_num_sea_64);
+LV_FONT_DECLARE(font_num_sea_96);
+LV_FONT_DECLARE(font_num_sea_140);
+LV_FONT_DECLARE(font_num_forest_24);
+LV_FONT_DECLARE(font_num_forest_28);
+LV_FONT_DECLARE(font_num_forest_32);
+LV_FONT_DECLARE(font_num_forest_36);
+LV_FONT_DECLARE(font_num_forest_40);
+LV_FONT_DECLARE(font_num_forest_48);
+LV_FONT_DECLARE(font_num_forest_64);
+LV_FONT_DECLARE(font_num_forest_96);
+LV_FONT_DECLARE(font_num_forest_140);
+LV_FONT_DECLARE(font_num_blueprint_24);
+LV_FONT_DECLARE(font_num_blueprint_28);
+LV_FONT_DECLARE(font_num_blueprint_32);
+LV_FONT_DECLARE(font_num_blueprint_36);
+LV_FONT_DECLARE(font_num_blueprint_40);
+LV_FONT_DECLARE(font_num_blueprint_48);
+LV_FONT_DECLARE(font_num_blueprint_64);
+LV_FONT_DECLARE(font_num_blueprint_96);
+LV_FONT_DECLARE(font_num_blueprint_140);
+LV_FONT_DECLARE(font_num_artificer_24);
+LV_FONT_DECLARE(font_num_artificer_28);
+LV_FONT_DECLARE(font_num_artificer_32);
+LV_FONT_DECLARE(font_num_artificer_36);
+LV_FONT_DECLARE(font_num_artificer_40);
+LV_FONT_DECLARE(font_num_artificer_48);
+LV_FONT_DECLARE(font_num_artificer_64);
+LV_FONT_DECLARE(font_num_artificer_96);
+LV_FONT_DECLARE(font_num_artificer_140);
+LV_FONT_DECLARE(font_num_lava_24);
+LV_FONT_DECLARE(font_num_lava_28);
+LV_FONT_DECLARE(font_num_lava_32);
+LV_FONT_DECLARE(font_num_lava_36);
+LV_FONT_DECLARE(font_num_lava_40);
+LV_FONT_DECLARE(font_num_lava_48);
+LV_FONT_DECLARE(font_num_lava_64);
+LV_FONT_DECLARE(font_num_lava_96);
+LV_FONT_DECLARE(font_num_lava_140);
+LV_FONT_DECLARE(font_num_handheld_24);
+LV_FONT_DECLARE(font_num_handheld_28);
+LV_FONT_DECLARE(font_num_handheld_32);
+LV_FONT_DECLARE(font_num_handheld_36);
+LV_FONT_DECLARE(font_num_handheld_40);
+LV_FONT_DECLARE(font_num_handheld_48);
+LV_FONT_DECLARE(font_num_handheld_64);
+LV_FONT_DECLARE(font_num_handheld_96);
+LV_FONT_DECLARE(font_num_handheld_140);
 
 // Skull and crossbones, one drawing per theme (img_bones_*.c). Some have parts in
 // a second color: sunglasses, a crown, a bow.
@@ -106,6 +178,14 @@ BONES_IMG(glass)
 BONES_IMG(grad) BONES_IMG_A(grad)
 BONES_IMG(candy) BONES_IMG_A(candy)
 BONES_IMG(dark)
+BONES_IMG(stained) BONES_IMG_A(stained)
+BONES_IMG(blood) BONES_IMG_A(blood)
+BONES_IMG(sea) BONES_IMG_A(sea)
+BONES_IMG(forest) BONES_IMG_A(forest)
+BONES_IMG(blueprint) BONES_IMG_A(blueprint)
+BONES_IMG(artificer) BONES_IMG_A(artificer)
+BONES_IMG(lava) BONES_IMG_A(lava)
+BONES_IMG(handheld) BONES_IMG_A(handheld)
 
 namespace theme {
 
@@ -173,6 +253,30 @@ static const Palette PALETTES[NUM_THEMES] = {
     {"Dark", 0x000000, 0x0E0E0E, 0x262626, 0xFFFFFF, 0x9A9A9A, 0x6A6A6A, 0x5BD68A, 0xFF5A5A, 0x9BE15D,
      {0xE0203C, 0x2F6FE0, 0x18A050, 0x8A4CE0, 0xE08A20, 0x10A0B0, 0xD03A9A, 0xC0A010}, 100, 3, 0xFFFFFF, 0,
      true, false, 0xFFFFFF, 0x141414, false, 0, 0, false, 0xFFFFFF, 18, 0xFFFFFF, LV_OPA_10},
+    // Stained Glass: jewel-colored panes fading into each other, lead lines around them
+    {"Stained Glass", 0x08080C, 0x15151D, 0x2C2C3A, 0xFFF6E0, 0xB9B2C8, 0xF2B632, 0x5BD68A, 0xFF5A5A, 0xA8E063,
+     {0xC2182E, 0x1C4FC4, 0x0E8A4A, 0x7A1FB0, 0xE07B12, 0x0A8F9E, 0xC21E78, 0xC9A010}, 40, 5, 0x3C3C46, 0, false, false, 0, 0, false, 2, 0},
+    // Blood Moon: dried blood, bone white and night blues, thin red rims
+    {"Blood Moon", 0x0C0406, 0x1A090C, 0x35131A, 0xF1E4D3, 0xB08C86, 0xC4162B, 0x7FA65A, 0xFF4A4A, 0x9BC45A,
+     {0x7D0F1C, 0x2B3350, 0x33452F, 0x46204E, 0x7A3A16, 0x24474A, 0x6E1C42, 0x5E4B16}, 50, 2, 0x8E1A28, 0, false, false, 0, 0, false, 0, 0x2A060C},
+    // Deep Sea: aqua glow in dark water, very round corners
+    {"Deep Sea", 0x03141F, 0x08222F, 0x12394A, 0xE6FBFF, 0x86B4C2, 0x1FD1C2, 0x4BE39A, 0xFF6F61, 0xB8F05A,
+     {0xD9534A, 0x1668B0, 0x128A72, 0x5A4FB5, 0xD98A3A, 0x0F8FA8, 0xC05088, 0xA8963A}, 160, 2, 0, 35, false, false, 0, 0, false, 0, 0x06405A},
+    // Old Forest: moss, bark and mushroom colors, bark-brown frames
+    {"Old Forest", 0x10140C, 0x1C2316, 0x313D26, 0xF0EBD6, 0xA9B08E, 0xB5C04A, 0x8CCB5E, 0xD9583A, 0xB4DB4A,
+     {0x8E3B2A, 0x3C6478, 0x3F6B34, 0x654A78, 0xA8682A, 0x2F6E60, 0x8C4660, 0x80762C}, 120, 3, 0x5A4428, 0, false, false, 0, 0, false, 0, 0x2A2416},
+    // Blueprint: white lines on drafting blue, almost square corners
+    {"Blueprint", 0x0B3A78, 0x0D438A, 0x1B57A8, 0xFFFFFF, 0xB4CDF0, 0x7FC4FF, 0x8CF0B0, 0xFFB0A8, 0xD8FF8C,
+     {0xFF9A9A, 0x9CCBFF, 0x9CF0C0, 0xD2B4FF, 0xFFC890, 0x90ECF0, 0xFFACE0, 0xFFF09A}, 10, 2, 0, 0, true, false, 0xFFFFFF, 0x0D438A, false, 0, 0, false, 0, 30},
+    // Artificer: copper frames and polished metal (the glass look on warm colors)
+    {"Artificer", 0x15110E, 0x241D18, 0x43362B, 0xF6E3C0, 0xB99F7E, 0xD98A3D, 0x8FBF6A, 0xE0533A, 0xB5D35A,
+     {0x8C3A22, 0x3A5566, 0x4C6440, 0x5E4258, 0xB06A24, 0x2F6A66, 0x86404A, 0x8A7428}, 30, 4, 0xB8783A, 0, false, false, 0, 0, false, 1, 0x2B1C10},
+    // Lava: glowing cracks in black rock, hot orange numbers
+    {"Lava", 0x0A0504, 0x170B08, 0x34150C, 0xFFF0E0, 0xC99A84, 0xFF6A13, 0xA8D84A, 0xFF3A2A, 0xC8F04A,
+     {0xFF3A1E, 0x4A9CFF, 0x4AD06A, 0xB868FF, 0xFF9A1E, 0x2ED8D0, 0xFF5AA8, 0xFFD23A}, 60, 4, 0, 10, true, false, 0xFFB03A, 0x1E0A06, false, 0, 0x4A1204, false, 0, 40},
+    // Handheld: the four greens of an old pocket game screen; players differ only a little (their names tell them apart)
+    {"Handheld", 0x0F380F, 0x1C481C, 0x306230, 0xE0F0A0, 0x9BBC0F, 0x8BAC0F, 0x9BBC0F, 0xE0F0A0, 0xC8E050,
+     {0x306230, 0x3E7032, 0x4A7A2C, 0x567F24, 0x306230, 0x3E7032, 0x4A7A2C, 0x567F24}, 0, 4, 0x9BBC0F, 0, false, false, 0, 0, false, 0, 0},
 };
 
 static int s_theme = 0;
@@ -185,7 +289,8 @@ lv_color_t preview_bg(int i)     { return lv_color_hex(PALETTES[i].surface_hi); 
 lv_color_t preview_accent(int i)
 {
     const Palette &p = PALETTES[i];
-    return lv_color_hex(p.light || p.edge ? p.text : p.accent);   // mono themes: their text color reads best
+    const bool dim = i == THEME_BLOOD || i == THEME_HANDHELD;    // accent too close to the button color
+    return lv_color_hex(p.light || p.edge || dim ? p.text : p.accent);   // mono themes: their text color reads best
 }
 
 lv_color_t bg()         { return lv_color_hex(P().bg); }
@@ -231,9 +336,11 @@ void paint(lv_obj_t *o, lv_color_t c)
 bool light() { return P().light; }
 bool mono() { return P().light || P().edge; }
 lv_color_t active_frame() { return P().light || P().edge ? lv_color_hex(0xFFC800) : lv_color_white(); }
-// Code Rain's text is light green, which disappears on its bright fills.
+// Code Rain's text is light green, which disappears on its bright fills. The
+// themes from Stained Glass on have bright accents: dark text on those.
 lv_color_t on(lv_color_t c)
 {
+    if (s_theme >= THEME_STAINED) return lv_color_brightness(c) > 125 ? bg() : text();
     if (s_theme != THEME_CODE) return text();
     return lv_color_brightness(c) > 115 ? lv_color_black() : lv_color_white();
 }
@@ -322,7 +429,10 @@ lv_color_t tile_frame(int i)
 // Retro = Righteous, Arcade = Press Start 2P, Neon Wave = Orbitron Bold,
 // Fantasy = Cinzel Bold, Code Rain = Share Tech Mono,
 // Glass = Outfit Light, Gradient = Poppins Bold, Bubblegum = Fredoka SemiBold,
-// Light and Dark = Inter SemiBold. Generated with lv_font_conv, glyphs + - 0-9 only.
+// Light and Dark = Inter SemiBold, Stained Glass = Grenze Gotisch Bold,
+// Blood Moon = Pirata One, Deep Sea = Comfortaa Bold, Old Forest = Amarante,
+// Blueprint = Architects Daughter, Artificer = Limelight, Lava = Saira Stencil One,
+// Handheld = Handjet Bold. Generated with lv_font_conv, glyphs + - 0-9 only.
 static const int NUM_SIZES[] = {24, 28, 32, 36, 40, 48, 64, 96, 140};
 #define NUM_SET(t) {&font_num_##t##_24, &font_num_##t##_28, &font_num_##t##_32, &font_num_##t##_36, &font_num_##t##_40, \
                     &font_num_##t##_48, &font_num_##t##_64, &font_num_##t##_96, &font_num_##t##_140}
@@ -331,6 +441,8 @@ static const lv_font_t *const NUM_FONTS[NUM_THEMES][9] = {
      &lv_font_montserrat_48, &font_life_64, &font_life_96, &font_life_140},
     NUM_SET(retro), NUM_SET(arcade), NUM_SET(neon), NUM_SET(fantasy), NUM_SET(code),
     NUM_SET(glass), NUM_SET(grad), NUM_SET(candy), NUM_SET(dark), NUM_SET(dark),   // Light has the same numbers as Dark
+    NUM_SET(stained), NUM_SET(blood), NUM_SET(sea), NUM_SET(forest),
+    NUM_SET(blueprint), NUM_SET(artificer), NUM_SET(lava), NUM_SET(handheld),
 };
 
 const lv_font_t *num_font(int px)
@@ -453,6 +565,14 @@ static const lv_img_dsc_t *const BONES_MAIN[NUM_THEMES][4] = {   // theme order,
     BONES(candy),
     BONES(dark),   // Light: the same as Dark
     BONES(dark),
+    BONES(stained),
+    BONES(blood),
+    BONES(sea),
+    BONES(forest),
+    BONES(blueprint),
+    BONES(artificer),
+    BONES(lava),
+    BONES(handheld),
 };
 static const lv_img_dsc_t *const BONES_ACCENT[NUM_THEMES][4] = {
     {},
@@ -466,6 +586,14 @@ static const lv_img_dsc_t *const BONES_ACCENT[NUM_THEMES][4] = {
     BONES_A(candy),
     {},
     {},
+    BONES_A(stained),
+    BONES_A(blood),
+    BONES_A(sea),
+    BONES_A(forest),
+    BONES_A(blueprint),
+    BONES_A(artificer),
+    BONES_A(lava),
+    BONES_A(handheld),
 };
 
 lv_obj_t *bones(lv_obj_t *parent, int px)
