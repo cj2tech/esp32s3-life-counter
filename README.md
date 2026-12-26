@@ -1,9 +1,8 @@
 <p align="center">
   <a href="#features">Features</a> •
   <a href="#hardware">Hardware</a> •
-  <a href="#set-up">Set up</a> •
-  <a href="#build">Build</a> •
-  <a href="#upload">Upload</a> •
+  <a href="#requirements">Requirements</a> •
+  <a href="#build-and-upload">Build and Upload</a> •
   <a href="#running-the-simulator">Simulator</a> •
   <a href="#license-and-credit">License</a> •
   <a href="https://github.com/cj2tech/esp32s3-life-counter/wiki"><b>Wiki</b></a>
@@ -58,43 +57,40 @@ damage the board.
 
 Other boards need changes to `lib/board_bsp/` and `src/hal/`.
 
-## Set up
+## Requirements
 
-1. Install [VS Code](https://code.visualstudio.com/) and the
-   [PlatformIO extension](https://platformio.org/install/ide?install=vscode).
-2. Download or clone this repository and open its folder in VS Code.
+**Windows**
 
-## Build
+- [VS Code](https://code.visualstudio.com/) with
+  [PlatformIO IDE](https://platformio.org/install/ide?install=vscode) installed
 
-This only compiles the firmware, so no board is needed. The first build downloads
-about 1 GB of tools. Press **Build** in the PlatformIO toolbar, or run this in the
-project folder:
+**Linux**
 
-Windows and Linux:
+- git
+- Python 3 (3.9 or newer)
+- python3-pip
+- python3-venv
+- [VS Code](https://code.visualstudio.com/) with
+  [PlatformIO IDE](https://platformio.org/install/ide?install=vscode) installed
 
-```sh
-pio run -e esp32s3
-```
-
-If `pio` is not recognized, use its full path.
-
-Windows (PowerShell):
-
-```powershell
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32s3
-```
-
-Linux:
+On Debian or Ubuntu, this installs everything except VS Code:
 
 ```sh
-~/.platformio/penv/bin/pio run -e esp32s3
+sudo apt install git python3 python3-pip python3-venv
 ```
 
-## Upload
+To use `pio` in the Linux terminal after installing PlatformIO IDE, see
+[Install shell commands](https://docs.piolabs.com/core/install/shell-commands).
 
-Connect the board by USB-C, then press **Upload** in the PlatformIO toolbar or run:
+## Build and Upload
 
-Windows and Linux:
+Download or clone this repository and connect the board by USB-C.
+
+**In VS Code:** open the project folder and click **Upload** in the PlatformIO toolbar.
+
+**With a command:** run this in the project folder.
+
+Windows and Linux (with PlatformIO IDE set up):
 
 ```sh
 pio run -e esp32s3 -t upload
@@ -114,7 +110,8 @@ Linux:
 ~/.platformio/penv/bin/pio run -e esp32s3 -t upload
 ```
 
-This also builds first if anything changed.
+This builds the firmware and puts it on the board. The first time, it downloads about
+1 GB of tools.
 
 If the board is not found, hold **BOOT**, tap **RESET**, release **BOOT**, and upload
 again. Boards that link together should all run the same version.

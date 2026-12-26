@@ -11,70 +11,55 @@
 > board. Batteries with the same plug can be wired the other way around, which can damage
 > the board.
 
-## Set up
+## Requirements
 
 You need this once, to build the firmware and put it on the board. After that, the board can
 [update itself](Updating).
 
-1. Install [VS Code](https://code.visualstudio.com/) and the
-   [PlatformIO extension](https://platformio.org/install/ide?install=vscode).
-2. Download the code: on the
-   [main page](https://github.com/cj2tech/esp32s3-life-counter), choose
-   **Code > Download ZIP** and unpack it.
-3. In VS Code, choose **File > Open Folder** and pick the folder with `platformio.ini`
+**Windows**
+
+- [VS Code](https://code.visualstudio.com/) with
+  [PlatformIO IDE](https://platformio.org/install/ide?install=vscode) installed
+
+**Linux**
+
+- git
+- Python 3 (3.9 or newer)
+- python3-pip
+- python3-venv
+- [VS Code](https://code.visualstudio.com/) with
+  [PlatformIO IDE](https://platformio.org/install/ide?install=vscode) installed
+
+On Debian or Ubuntu, this installs everything except VS Code:
+
+```sh
+sudo apt install git python3 python3-pip python3-venv
+```
+
+To use `pio` in the Linux terminal after installing PlatformIO IDE, see
+[Install shell commands](https://docs.piolabs.com/core/install/shell-commands).
+
+## Build and Upload
+
+This builds the firmware and puts it on the board. The first time, it downloads about 1 GB
+of tools, so it takes a while. Later builds are much faster.
+
+Download the code first: on the
+[main page](https://github.com/cj2tech/esp32s3-life-counter), choose
+**Code > Download ZIP** and unpack it. Then connect the board to the computer by USB-C.
+
+### In VS Code
+
+1. Choose **File > Open Folder** and pick the project folder, the one with `platformio.ini`
    in it.
+2. Click **Upload** (the arrow) in the PlatformIO toolbar at the bottom.
 
-For the commands below, choose **Terminal > New Terminal** in VS Code. It opens in the right
-folder.
+### With a command
 
-## Build
+In VS Code, choose **Terminal > New Terminal**. In any other terminal, first go to the
+project folder.
 
-Building turns the code into firmware. It does not need the board, so it is a good way to
-check that everything is set up. You can also skip it, because Upload builds first.
-
-Press **Build** (the check mark) in the PlatformIO toolbar at the bottom of VS Code, or run
-the command.
-
-Windows and Linux:
-
-```sh
-pio run -e esp32s3
-```
-
-If `pio` is not recognized, use its full path.
-
-Windows (PowerShell):
-
-```powershell
-& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run -e esp32s3
-```
-
-Linux:
-
-```sh
-~/.platformio/penv/bin/pio run -e esp32s3
-```
-
-The first build downloads about 1 GB of tools, so it takes a while. Later builds are much
-faster. It worked when the last lines say **SUCCESS**.
-
-## Upload
-
-Uploading puts the firmware on the board. Connect the board to the computer by USB-C, then
-use the button or the `pio` command.
-
-### With the button
-
-Press **Upload** (the arrow) in the PlatformIO toolbar.
-
-### With the pio command
-
-`pio` is PlatformIO's command. It comes with the PlatformIO extension.
-
-1. In VS Code, choose **Terminal > New Terminal**. In any other terminal, first go to the
-   folder with `platformio.ini` in it.
-2. Copy this command, paste it into the terminal and press **Enter**. It is the same on
-   Windows and Linux:
+Windows and Linux (with PlatformIO IDE set up):
 
 ```sh
 pio run -e esp32s3 -t upload
@@ -84,9 +69,9 @@ pio run -e esp32s3 -t upload
 |---|---|
 | `pio run` | Build the project |
 | `-e esp32s3` | Use the settings for this board, from `platformio.ini` |
-| `-t upload` | Then put it on the board. Without this part it only builds |
+| `-t upload` | Then put it on the board. Without this part it only builds, and needs no board |
 
-If `pio` is not recognized, use its full path instead.
+If `pio` is not recognized, use its full path.
 
 Windows (PowerShell):
 
